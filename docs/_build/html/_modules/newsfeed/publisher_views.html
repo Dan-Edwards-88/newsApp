@@ -1,0 +1,1278 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsfeed.publisher_views &mdash; newsApp 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            newsApp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">newsApp</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">newsApp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">newsfeed.publisher_views</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for newsfeed.publisher_views</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Publisher-facing views: public page and editor dashboard sections.</span>
+
+<span class="sd">These views cover the publisher homepage, subscription toggles, and</span>
+<span class="sd">the per-publisher dashboard (overview, editors, journalists, articles,</span>
+<span class="sd">readers).</span>
+
+<span class="sd">Guidelines followed here:</span>
+<span class="sd">- Scope all management actions to the current publisher.</span>
+<span class="sd">- Gate admin-only actions behind `is_publisher_admin` (or superuser).</span>
+<span class="sd">- Use messages + reverse() for feedback and navigation.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Optional</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_user_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">login_required</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">HttpRequest</span><span class="p">,</span>
+    <span class="n">HttpResponse</span><span class="p">,</span>
+    <span class="n">HttpResponseForbidden</span><span class="p">,</span>
+    <span class="n">HttpResponseRedirect</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_object_or_404</span><span class="p">,</span> <span class="n">render</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">reverse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.views.decorators.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_POST</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.forms</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">EditorInviteForm</span><span class="p">,</span>
+    <span class="n">PublisherCreateForm</span><span class="p">,</span>
+    <span class="n">PublisherSettingsForm</span><span class="p">,</span>
+    <span class="n">TransferAdminForm</span><span class="p">,</span>
+    <span class="n">JournalistInviteForm</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Article</span><span class="p">,</span>
+    <span class="n">Editor</span><span class="p">,</span>
+    <span class="n">Journalist</span><span class="p">,</span>
+    <span class="n">Publisher</span><span class="p">,</span>
+    <span class="n">PublisherInvite</span><span class="p">,</span>
+    <span class="n">PublisherJournalistApplication</span><span class="p">,</span>
+    <span class="n">Reader</span><span class="p">,</span>
+    <span class="n">PublisherJournalistMembership</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pkce_verifier</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_urlsafe</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pkce_challenge</span><span class="p">(</span><span class="n">verifier</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">verifier</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">base64</span><span class="o">.</span><span class="n">urlsafe_b64encode</span><span class="p">(</span><span class="n">digest</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_x_oauth_enabled</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">&quot;X_CLIENT_ID&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">&quot;X_REDIRECT_URI&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="create_publisher_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.create_publisher_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_publisher_view</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a Publisher and grant the creator admin editor rights.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :return: Rendered create form or redirect to dashboard.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+
+<span class="sd">    If the user already has an editor role for the new publisher,</span>
+<span class="sd">    promote to ``is_publisher_admin=True``; otherwise create a new</span>
+<span class="sd">    Editor role.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Pylance sometimes treats request.user as AnonymousUser; using a</span>
+    <span class="c1"># local Any keeps type-checkers quiet</span>
+    <span class="n">user</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="n">PublisherCreateForm</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">form</span><span class="o">.</span><span class="n">is_valid</span><span class="p">():</span>
+            <span class="n">publisher</span> <span class="o">=</span> <span class="n">form</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+            <span class="c1"># Auto create or update editor profile for user as admin</span>
+            <span class="c1"># Create or promote an editor role for this publisher</span>
+            <span class="n">roles</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;editor_roles&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">existing_role</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">roles</span><span class="p">:</span>
+                <span class="n">existing_role</span> <span class="o">=</span> <span class="n">roles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">existing_role</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">existing_role</span><span class="o">.</span><span class="n">is_publisher_admin</span><span class="p">:</span>
+                    <span class="n">existing_role</span><span class="o">.</span><span class="n">is_publisher_admin</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">existing_role</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">update_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;is_publisher_admin&quot;</span><span class="p">])</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">Editor</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                    <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                    <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                    <span class="n">is_publisher_admin</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="n">User</span> <span class="o">=</span> <span class="n">get_user_model</span><span class="p">()</span>
+            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">User</span><span class="p">,</span> <span class="s2">&quot;Role&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;role&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="n">User</span><span class="o">.</span><span class="n">Role</span><span class="o">.</span><span class="n">EDITOR</span><span class="p">:</span>
+                <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">=</span> <span class="n">User</span><span class="o">.</span><span class="n">Role</span><span class="o">.</span><span class="n">EDITOR</span>
+                <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">update_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;role&quot;</span><span class="p">])</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Publisher created and you are now its admin editor.&quot;</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="n">PublisherCreateForm</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/create_publisher.html&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;form&quot;</span><span class="p">:</span> <span class="n">form</span><span class="p">})</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_view">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_view</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Public homepage: hero/featured/stream sections.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered publisher homepage.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+
+<span class="sd">    Also computes whether the current user is a contributor (editor or</span>
+<span class="sd">    active journalist membership) and subscription state/counters.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">slug</span><span class="o">=</span><span class="n">slug</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">publisher</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Publisher &#39;</span><span class="si">{</span><span class="n">slug</span><span class="si">}</span><span class="s2">&#39; not found.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:home&quot;</span><span class="p">))</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">GET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;q&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">q</span><span class="p">:</span>
+        <span class="n">articles</span> <span class="o">=</span> <span class="n">articles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">Q</span><span class="p">(</span><span class="n">title__icontains</span><span class="o">=</span><span class="n">q</span><span class="p">)</span>
+            <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">summary__icontains</span><span class="o">=</span><span class="n">q</span><span class="p">)</span>
+            <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">content__icontains</span><span class="o">=</span><span class="n">q</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">articles</span> <span class="o">=</span> <span class="n">articles</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;publisher&quot;</span><span class="p">,</span> <span class="s2">&quot;author&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span>
+        <span class="s2">&quot;-published_date&quot;</span>
+    <span class="p">)</span>
+    <span class="c1"># Capability and stats</span>
+    <span class="n">can_submit</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">is_contributor</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">is_subscribed</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">subscriber_count</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_authenticated</span><span class="p">:</span>
+        <span class="n">roles</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;editor_roles&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">roles</span> <span class="ow">and</span> <span class="n">roles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">is_contributor</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">has_active_membership</span> <span class="o">=</span> <span class="n">PublisherJournalistMembership</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">is_active</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+        <span class="n">can_submit</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_active_membership</span><span class="p">)</span>
+        <span class="n">is_contributor</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">is_contributor</span> <span class="ow">or</span> <span class="n">can_submit</span><span class="p">)</span>
+        <span class="n">rp</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;reader_profile&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="p">:</span>
+            <span class="n">is_subscribed</span> <span class="o">=</span> <span class="n">rp</span><span class="o">.</span><span class="n">subscriptions</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">publisher</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="n">subscriber_count</span> <span class="o">=</span> <span class="n">Reader</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">subscriptions</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+
+    <span class="n">art_list</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">articles</span><span class="p">)</span>
+    <span class="n">hero</span> <span class="o">=</span> <span class="n">art_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">art_list</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">featured</span> <span class="o">=</span> <span class="n">art_list</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">5</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">art_list</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="n">grid_items</span> <span class="o">=</span> <span class="n">art_list</span><span class="p">[</span><span class="mi">5</span><span class="p">:]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">art_list</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">5</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="n">just_in</span> <span class="o">=</span> <span class="n">art_list</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">django.utils.text</span><span class="w"> </span><span class="kn">import</span> <span class="n">slugify</span> <span class="k">as</span> <span class="n">_slug</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ensure_meta</span><span class="p">(</span><span class="n">_a</span><span class="p">):</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">pill_class</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">tags_val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">_a</span><span class="p">,</span> <span class="s2">&quot;tags&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">tags_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags_val</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">and</span> <span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">tags_list</span><span class="p">:</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">tags_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">pill_class</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;topic-</span><span class="si">{</span><span class="n">_slug</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">label</span><span class="p">:</span>
+            <span class="n">author</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">_a</span><span class="p">,</span> <span class="s2">&quot;author&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">author</span><span class="p">,</span> <span class="s2">&quot;public_name&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;News&quot;</span>
+            <span class="n">pill_class</span> <span class="o">=</span> <span class="s2">&quot;topic-author&quot;</span>
+        <span class="nb">setattr</span><span class="p">(</span><span class="n">_a</span><span class="p">,</span> <span class="s2">&quot;pill_label&quot;</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+        <span class="nb">setattr</span><span class="p">(</span><span class="n">_a</span><span class="p">,</span> <span class="s2">&quot;pill_class&quot;</span><span class="p">,</span> <span class="n">pill_class</span><span class="p">)</span>
+        <span class="nb">setattr</span><span class="p">(</span><span class="n">_a</span><span class="p">,</span> <span class="s2">&quot;tags_list&quot;</span><span class="p">,</span> <span class="n">tags_list</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">_a</span> <span class="ow">in</span> <span class="n">art_list</span><span class="p">:</span>
+        <span class="n">_ensure_meta</span><span class="p">(</span><span class="n">_a</span><span class="p">)</span>
+
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;view&quot;</span><span class="p">:</span> <span class="s2">&quot;publisher&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;q&quot;</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
+        <span class="s2">&quot;can_submit&quot;</span><span class="p">:</span> <span class="n">can_submit</span><span class="p">,</span>
+        <span class="s2">&quot;is_contributor&quot;</span><span class="p">:</span> <span class="n">is_contributor</span><span class="p">,</span>
+        <span class="s2">&quot;is_subscribed&quot;</span><span class="p">:</span> <span class="n">is_subscribed</span><span class="p">,</span>
+        <span class="s2">&quot;subscriber_count&quot;</span><span class="p">:</span> <span class="n">subscriber_count</span><span class="p">,</span>
+        <span class="s2">&quot;hero&quot;</span><span class="p">:</span> <span class="n">hero</span><span class="p">,</span>
+        <span class="s2">&quot;featured&quot;</span><span class="p">:</span> <span class="n">featured</span><span class="p">,</span>
+        <span class="s2">&quot;grid_items&quot;</span><span class="p">:</span> <span class="n">grid_items</span><span class="p">,</span>
+        <span class="s2">&quot;just_in&quot;</span><span class="p">:</span> <span class="n">just_in</span><span class="p">,</span>
+        <span class="s2">&quot;stream&quot;</span><span class="p">:</span> <span class="n">art_list</span><span class="p">,</span>
+        <span class="s2">&quot;articles&quot;</span><span class="p">:</span> <span class="n">articles</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/publisher_home.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="subscribe_publisher_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.subscribe_publisher_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subscribe_publisher_view</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Subscribe the current user (Reader) to a publisher.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: JSON for XHR or redirect response.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+
+<span class="sd">    Creates a minimal Reader profile first if the user doesn&#39;t have one</span>
+<span class="sd">    yet. Returns JSON for XHR; otherwise flashes a message and redirects.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">Publisher</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="n">slug</span><span class="p">)</span>
+    <span class="c1"># Local alias to appease static analyzers about AnonymousUser</span>
+    <span class="n">user</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="n">reader</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;reader_profile&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">reader</span><span class="p">:</span>
+        <span class="n">reader</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">Reader</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
+    <span class="n">reader</span><span class="o">.</span><span class="n">subscriptions</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">publisher</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">Reader</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">subscriptions</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X-Requested-With&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;XMLHttpRequest&quot;</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonResponse</span>
+
+        <span class="k">return</span> <span class="n">JsonResponse</span><span class="p">({</span><span class="s2">&quot;ok&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;subscribed&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;count&quot;</span><span class="p">:</span> <span class="n">count</span><span class="p">})</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Subscribed to </span><span class="si">{</span><span class="n">publisher</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="unsubscribe_publisher_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.unsubscribe_publisher_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">unsubscribe_publisher_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Unsubscribe the current user (Reader) from a publisher.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: JSON for XHR or redirect response.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">Publisher</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="n">slug</span><span class="p">)</span>
+    <span class="n">reader</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;reader_profile&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">reader</span><span class="p">:</span>
+        <span class="n">reader</span><span class="o">.</span><span class="n">subscriptions</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">publisher</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">Reader</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">subscriptions</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X-Requested-With&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;XMLHttpRequest&quot;</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonResponse</span>
+
+        <span class="k">return</span> <span class="n">JsonResponse</span><span class="p">({</span><span class="s2">&quot;ok&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;subscribed&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;count&quot;</span><span class="p">:</span> <span class="n">count</span><span class="p">})</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Unsubscribed from </span><span class="si">{</span><span class="n">publisher</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_dashboard_common</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Publisher</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="n">HttpResponse</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fetch publisher and evaluate the current user&#39;s editor role.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Tuple of (publisher, roles_qs, role_for_pub, has_role,</span>
+<span class="sd">        has_admin, denied).</span>
+<span class="sd">    :rtype: tuple</span>
+
+<span class="sd">    If access is denied, ``denied`` holds an ``HttpResponseForbidden``</span>
+<span class="sd">    instance to return.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">Publisher</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="n">slug</span><span class="p">)</span>
+    <span class="n">roles</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;editor_roles&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">has_admin</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">has_role</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">role_for_pub</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">roles</span><span class="p">:</span>
+        <span class="n">role_for_pub</span> <span class="o">=</span> <span class="n">roles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">role_for_pub</span><span class="p">:</span>
+            <span class="n">has_role</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">has_admin</span> <span class="o">=</span> <span class="n">role_for_pub</span><span class="o">.</span><span class="n">is_publisher_admin</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span> <span class="ow">or</span> <span class="n">has_role</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">publisher</span><span class="p">,</span>
+            <span class="n">roles</span><span class="p">,</span>
+            <span class="n">role_for_pub</span><span class="p">,</span>
+            <span class="n">has_role</span><span class="p">,</span>
+            <span class="n">has_admin</span><span class="p">,</span>
+            <span class="n">HttpResponseForbidden</span><span class="p">(</span>
+                <span class="s2">&quot;You are not allowed to access this dashboard.&quot;</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="kc">None</span>
+
+
+<div class="viewcode-block" id="publisher_dashboard_overview_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_dashboard_overview_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_dashboard_overview_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Overview section: basic settings and admin transfer.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered dashboard section or redirect.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+
+<span class="sd">    Non-admin editors are redirected to the Articles section for a</span>
+<span class="sd">    narrower view.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span>
+                <span class="s2">&quot;newsfeed:publisher_dashboard_articles&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">settings_form</span> <span class="o">=</span> <span class="n">PublisherSettingsForm</span><span class="p">(</span><span class="n">instance</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span>
+    <span class="n">transfer_form</span> <span class="o">=</span> <span class="n">TransferAdminForm</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;action&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;update_settings&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">:</span>
+                <span class="n">settings_form</span> <span class="o">=</span> <span class="n">PublisherSettingsForm</span><span class="p">(</span>
+                    <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="p">,</span> <span class="n">instance</span><span class="o">=</span><span class="n">publisher</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">settings_form</span><span class="o">.</span><span class="n">is_valid</span><span class="p">():</span>
+                    <span class="n">settings_form</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Settings updated.&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">]</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to update settings.&quot;</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;transfer_admin&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">:</span>
+                <span class="n">transfer_form</span> <span class="o">=</span> <span class="n">TransferAdminForm</span><span class="p">(</span>
+                    <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">transfer_form</span><span class="o">.</span><span class="n">is_valid</span><span class="p">():</span>
+                    <span class="n">new_admin_user_id</span> <span class="o">=</span> <span class="n">transfer_form</span><span class="o">.</span><span class="n">cleaned_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                        <span class="s2">&quot;new_admin&quot;</span>
+                    <span class="p">)</span>
+                    <span class="n">new_admin_user</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span>
+                        <span class="n">Editor</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">new_admin_user_id</span>
+                    <span class="p">)</span>
+                    <span class="n">Editor</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">is_publisher_admin</span><span class="o">=</span><span class="kc">True</span>
+                    <span class="p">)</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">is_publisher_admin</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                    <span class="n">new_admin_user</span><span class="o">.</span><span class="n">is_publisher_admin</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">new_admin_user</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">update_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;is_publisher_admin&quot;</span><span class="p">])</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Master admin transferred.&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">]</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to transfer admin.&quot;</span><span class="p">)</span>
+    <span class="n">pending_articles_count</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">requires_review</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;active_section&quot;</span><span class="p">:</span> <span class="s2">&quot;overview&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;section_title&quot;</span><span class="p">:</span> <span class="s2">&quot;Overview&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;settings_form&quot;</span><span class="p">:</span> <span class="n">settings_form</span><span class="p">,</span>
+        <span class="s2">&quot;transfer_form&quot;</span><span class="p">:</span> <span class="n">transfer_form</span><span class="p">,</span>
+        <span class="s2">&quot;can_admin&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">),</span>
+        <span class="s2">&quot;pending_articles_count&quot;</span><span class="p">:</span> <span class="n">pending_articles_count</span><span class="p">,</span>
+        <span class="s2">&quot;x_oauth_enabled&quot;</span><span class="p">:</span> <span class="n">_x_oauth_enabled</span><span class="p">(),</span>
+        <span class="s2">&quot;x_connected&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">publisher</span><span class="p">,</span> <span class="s2">&quot;x_access_token&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)),</span>
+        <span class="s2">&quot;x_handle&quot;</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">publisher</span><span class="p">,</span> <span class="s2">&quot;x_handle&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/dashboard/overview.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_x_connect_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_x_connect_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_x_connect_view</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">_roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">_has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">HttpResponseForbidden</span><span class="p">(</span><span class="s2">&quot;Only publisher admins can connect X.&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_x_oauth_enabled</span><span class="p">():</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;X OAuth is not configured.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+        <span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_urlsafe</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+    <span class="n">verifier</span> <span class="o">=</span> <span class="n">_pkce_verifier</span><span class="p">()</span>
+    <span class="n">challenge</span> <span class="o">=</span> <span class="n">_pkce_challenge</span><span class="p">(</span><span class="n">verifier</span><span class="p">)</span>
+    <span class="n">state_map</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_oauth_pub_state_map&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">verifier_map</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_oauth_pub_verifier_map&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">state_map</span><span class="p">[</span><span class="n">state</span><span class="p">]</span> <span class="o">=</span> <span class="n">publisher</span><span class="o">.</span><span class="n">pk</span>
+    <span class="n">verifier_map</span><span class="p">[</span><span class="n">state</span><span class="p">]</span> <span class="o">=</span> <span class="n">verifier</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">&quot;x_oauth_pub_state_map&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">state_map</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">&quot;x_oauth_pub_verifier_map&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">verifier_map</span>
+    <span class="n">scopes</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">&quot;X_OAUTH_SCOPES&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;response_type&quot;</span><span class="p">:</span> <span class="s2">&quot;code&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;client_id&quot;</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">X_CLIENT_ID</span><span class="p">,</span>
+        <span class="s2">&quot;redirect_uri&quot;</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">X_REDIRECT_URI</span><span class="p">,</span>
+        <span class="s2">&quot;scope&quot;</span><span class="p">:</span> <span class="n">scopes</span><span class="p">,</span>
+        <span class="s2">&quot;state&quot;</span><span class="p">:</span> <span class="n">state</span><span class="p">,</span>
+        <span class="s2">&quot;code_challenge&quot;</span><span class="p">:</span> <span class="n">challenge</span><span class="p">,</span>
+        <span class="s2">&quot;code_challenge_method&quot;</span><span class="p">:</span> <span class="s2">&quot;S256&quot;</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlencode</span>
+
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">X_OAUTH_AUTHORIZE_URL</span><span class="si">}</span><span class="s2">?</span><span class="si">{</span><span class="n">urlencode</span><span class="p">(</span><span class="n">params</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">url</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_x_callback_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_x_callback_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_x_callback_view</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_x_oauth_enabled</span><span class="p">():</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;X OAuth is not configured.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:home&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">GET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;code&quot;</span><span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">GET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">)</span>
+    <span class="n">state_map</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_oauth_pub_state_map&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">verifier_map</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_oauth_pub_verifier_map&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">publisher_id</span> <span class="o">=</span> <span class="n">state_map</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">state</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">verifier</span> <span class="o">=</span> <span class="n">verifier_map</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">state</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">&quot;x_oauth_pub_state_map&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">state_map</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">&quot;x_oauth_pub_verifier_map&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">verifier_map</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">code</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">state</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">publisher_id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">verifier</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Invalid X OAuth response.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:home&quot;</span><span class="p">))</span>
+
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">publisher_id</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">publisher</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Publisher not found.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:home&quot;</span><span class="p">))</span>
+
+    <span class="n">is_admin</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_admin</span><span class="p">:</span>
+        <span class="n">is_admin</span> <span class="o">=</span> <span class="n">Editor</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span>
+            <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+            <span class="n">is_publisher_admin</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_admin</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">HttpResponseForbidden</span><span class="p">(</span><span class="s2">&quot;Only publisher admins can connect X.&quot;</span><span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;grant_type&quot;</span><span class="p">:</span> <span class="s2">&quot;authorization_code&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;code&quot;</span><span class="p">:</span> <span class="n">code</span><span class="p">,</span>
+            <span class="s2">&quot;redirect_uri&quot;</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">X_REDIRECT_URI</span><span class="p">,</span>
+            <span class="s2">&quot;client_id&quot;</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">X_CLIENT_ID</span><span class="p">,</span>
+            <span class="s2">&quot;code_verifier&quot;</span><span class="p">:</span> <span class="n">verifier</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">auth</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">&quot;X_CLIENT_SECRET&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">):</span>
+            <span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">X_CLIENT_ID</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">X_CLIENT_SECRET</span><span class="p">)</span>
+        <span class="n">resp</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+            <span class="n">settings</span><span class="o">.</span><span class="n">X_OAUTH_TOKEN_URL</span><span class="p">,</span>
+            <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+            <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">,</span>
+            <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;Content-Type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/x-www-form-urlencoded&quot;</span><span class="p">},</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">access_token</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;access_token&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">refresh_token</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;refresh_token&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">expires_in</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;expires_in&quot;</span><span class="p">)</span>
+        <span class="n">scope</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;scope&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">access_token</span><span class="p">:</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">x_access_token</span> <span class="o">=</span> <span class="n">access_token</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">x_refresh_token</span> <span class="o">=</span> <span class="n">refresh_token</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">x_token_scopes</span> <span class="o">=</span> <span class="n">scope</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="n">expires_in</span><span class="p">:</span>
+                <span class="n">publisher</span><span class="o">.</span><span class="n">x_token_expires_at</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">+</span> <span class="n">timezone</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span>
+                    <span class="n">seconds</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">expires_in</span><span class="p">)</span>
+                <span class="p">)</span>
+            <span class="c1"># Fetch X username for display</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">me_resp</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">X_API_BASE_URL</span><span class="si">}</span><span class="s2">/users/me&quot;</span><span class="p">,</span>
+                    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;Authorization&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Bearer </span><span class="si">{</span><span class="n">access_token</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">},</span>
+                    <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">me_resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+                <span class="n">me_data</span> <span class="o">=</span> <span class="n">me_resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="n">username</span> <span class="o">=</span> <span class="p">(</span><span class="n">me_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;username&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">&quot;@&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">username</span><span class="p">:</span>
+                    <span class="n">publisher</span><span class="o">.</span><span class="n">x_handle</span> <span class="o">=</span> <span class="n">username</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+                <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+                    <span class="s2">&quot;x_access_token&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;x_refresh_token&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;x_token_expires_at&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;x_token_scopes&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;x_handle&quot;</span><span class="p">,</span>
+                <span class="p">]</span>
+            <span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Publisher X account connected.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;X did not return an access token.&quot;</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;X OAuth failed. Please try again.&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_x_disconnect_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_x_disconnect_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_x_disconnect_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">_roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">_has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">HttpResponseForbidden</span><span class="p">(</span><span class="s2">&quot;Only publisher admins can disconnect X.&quot;</span><span class="p">)</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">x_access_token</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">x_refresh_token</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">x_token_scopes</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">x_token_expires_at</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">x_handle</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">publisher</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+        <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+            <span class="s2">&quot;x_access_token&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;x_refresh_token&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;x_token_scopes&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;x_token_expires_at&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;x_handle&quot;</span><span class="p">,</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Publisher X account disconnected.&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsfeed:publisher_dashboard&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">])</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_dashboard_editors_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_dashboard_editors_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_dashboard_editors_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Manage editors: invite, cancel invites, and remove non-admins.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered dashboard section or redirect.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">HttpResponseForbidden</span><span class="p">(</span>
+            <span class="s2">&quot;Only the master editor can manage editors.&quot;</span>
+        <span class="p">)</span>
+    <span class="n">editor_invite_form</span> <span class="o">=</span> <span class="n">EditorInviteForm</span><span class="p">()</span>
+    <span class="n">pending_invites</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">EDITOR</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;invited_user&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;action&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;invite_editor&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to invite editors.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">editor_invite_form</span> <span class="o">=</span> <span class="n">EditorInviteForm</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">editor_invite_form</span><span class="o">.</span><span class="n">is_valid</span><span class="p">():</span>
+                <span class="n">user</span> <span class="o">=</span> <span class="n">editor_invite_form</span><span class="o">.</span><span class="n">find_user</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">editor_invite_form</span><span class="o">.</span><span class="n">already_editor</span><span class="p">(</span><span class="n">publisher</span><span class="p">):</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="n">request</span><span class="p">,</span>
+                        <span class="s2">&quot;User is already an editor for this publisher.&quot;</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                        <span class="n">reverse</span><span class="p">(</span>
+                            <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                            <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="p">:</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;User not found by that username/email.&quot;</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">inv</span><span class="p">,</span> <span class="n">created</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span>
+                        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                        <span class="n">invited_user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                        <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">EDITOR</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">created</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">inv</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">:</span>
+                            <span class="n">inv</span><span class="o">.</span><span class="n">reset_pending</span><span class="p">()</span>
+                            <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Editor invite re-sent.&quot;</span><span class="p">)</span>
+                            <span class="n">inv</span><span class="o">.</span><span class="n">queue_email</span><span class="p">()</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Invite already pending.&quot;</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Editor invite sent.&quot;</span><span class="p">)</span>
+                        <span class="n">inv</span><span class="o">.</span><span class="n">queue_email</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;cancel_invite&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to cancel invites.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">invite_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;invite_id&quot;</span><span class="p">)</span>
+            <span class="n">inv</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                <span class="n">pk</span><span class="o">=</span><span class="n">invite_id</span><span class="p">,</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">EDITOR</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">inv</span><span class="p">:</span>
+                <span class="n">inv</span><span class="o">.</span><span class="n">mark_status</span><span class="p">(</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">CANCELED</span><span class="p">)</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Invite canceled.&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;remove_editor&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to remove editors.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">editor_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;editor_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">editor_id</span><span class="p">:</span>
+                <span class="n">editor</span> <span class="o">=</span> <span class="n">Editor</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                    <span class="n">pk</span><span class="o">=</span><span class="n">editor_id</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">editor</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">editor</span><span class="o">.</span><span class="n">is_publisher_admin</span><span class="p">:</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                            <span class="n">request</span><span class="p">,</span>
+                            <span class="s2">&quot;Cannot remove the master admin; transfer admin role first.&quot;</span><span class="p">,</span>
+                        <span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">editor</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Editor removed.&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_editors&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+    <span class="n">editors</span> <span class="o">=</span> <span class="n">Editor</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;user&quot;</span><span class="p">)</span>
+    <span class="n">pending_articles_count</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">requires_review</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;active_section&quot;</span><span class="p">:</span> <span class="s2">&quot;editors&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;section_title&quot;</span><span class="p">:</span> <span class="s2">&quot;Editors&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;editors&quot;</span><span class="p">:</span> <span class="n">editors</span><span class="p">,</span>
+        <span class="s2">&quot;editor_invite_form&quot;</span><span class="p">:</span> <span class="n">editor_invite_form</span><span class="p">,</span>
+        <span class="s2">&quot;pending_editor_invites&quot;</span><span class="p">:</span> <span class="n">pending_invites</span><span class="p">,</span>
+        <span class="s2">&quot;can_admin&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">),</span>
+        <span class="s2">&quot;pending_articles_count&quot;</span><span class="p">:</span> <span class="n">pending_articles_count</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/dashboard/editors.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_dashboard_journalists_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_dashboard_journalists_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_dashboard_journalists_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Manage journalists: decide on applications and invites.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered dashboard section or redirect.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+
+<span class="sd">    Admins can approve or reject applications. Both admins and editors</span>
+<span class="sd">    can invite.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="n">journalist_invite_form</span> <span class="o">=</span> <span class="n">JournalistInviteForm</span><span class="p">()</span>
+    <span class="n">pending_invites</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;invited_user&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;action&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;self_add&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to add yourself.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="c1"># Ensure journalist profile exists</span>
+            <span class="n">jp</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;journalist_profile&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">jp</span><span class="p">:</span>
+                <span class="n">jp</span> <span class="o">=</span> <span class="n">Journalist</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="n">bio</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+            <span class="c1"># Ensure approved application exists for display</span>
+            <span class="n">app</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                <span class="n">journalist</span><span class="o">=</span><span class="n">jp</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">app</span><span class="p">:</span>
+                <span class="n">app</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                    <span class="n">journalist</span><span class="o">=</span><span class="n">jp</span><span class="p">,</span>
+                    <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED</span><span class="p">,</span>
+                    <span class="n">decided_at</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">app</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED</span><span class="p">:</span>
+                <span class="n">app</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED</span>
+                <span class="n">app</span><span class="o">.</span><span class="n">decided_at</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+                <span class="n">app</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">update_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">,</span> <span class="s2">&quot;decided_at&quot;</span><span class="p">,</span> <span class="s2">&quot;updated_at&quot;</span><span class="p">])</span>
+            <span class="c1"># Ensure membership exists and is active</span>
+            <span class="n">mem</span><span class="p">,</span> <span class="n">created</span> <span class="o">=</span> <span class="n">PublisherJournalistMembership</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span>
+                <span class="n">user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                <span class="n">defaults</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">&quot;is_active&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                    <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="n">PublisherJournalistMembership</span><span class="o">.</span><span class="n">Source</span><span class="o">.</span><span class="n">SELF_ADD</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">created</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">mem</span><span class="o">.</span><span class="n">is_active</span><span class="p">:</span>
+                <span class="n">mem</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">PublisherJournalistMembership</span><span class="o">.</span><span class="n">Source</span><span class="o">.</span><span class="n">SELF_ADD</span><span class="p">)</span>
+            <span class="c1"># Create/accept invite for visibility</span>
+            <span class="n">inv</span><span class="p">,</span> <span class="n">inv_created</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                <span class="n">invited_user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">inv</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">ACCEPTED</span><span class="p">:</span>
+                <span class="n">inv</span><span class="o">.</span><span class="n">mark_status</span><span class="p">(</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">ACCEPTED</span><span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are now a journalist for this publisher.&quot;</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;approve&quot;</span><span class="p">,</span> <span class="s2">&quot;reject&quot;</span><span class="p">}:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to decide on applications.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">app_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;application_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">app_id</span><span class="p">:</span>
+                <span class="n">app</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span>
+                    <span class="n">PublisherJournalistApplication</span><span class="p">,</span>
+                    <span class="n">pk</span><span class="o">=</span><span class="n">app_id</span><span class="p">,</span>
+                    <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">app</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;approve&quot;</span><span class="p">:</span>
+                        <span class="n">app</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED_AWAITING_ACCEPT</span>
+                        <span class="n">app</span><span class="o">.</span><span class="n">decided_at</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+                        <span class="n">app</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+                            <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+                                <span class="s2">&quot;status&quot;</span><span class="p">,</span>
+                                <span class="s2">&quot;decided_at&quot;</span><span class="p">,</span>
+                                <span class="s2">&quot;updated_at&quot;</span><span class="p">,</span>
+                            <span class="p">]</span>
+                        <span class="p">)</span>
+                        <span class="n">target_user</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span>
+                            <span class="nb">getattr</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">&quot;journalist&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="kc">None</span>
+                        <span class="p">)</span>
+                        <span class="n">inv</span><span class="p">,</span> <span class="n">created</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span>
+                            <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                            <span class="n">invited_user</span><span class="o">=</span><span class="n">target_user</span><span class="p">,</span>
+                            <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+                            <span class="n">defaults</span><span class="o">=</span><span class="p">{</span>
+                                <span class="s2">&quot;originating_application&quot;</span><span class="p">:</span> <span class="n">app</span><span class="p">,</span>
+                                <span class="s2">&quot;initiated_by_user&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                            <span class="p">},</span>
+                        <span class="p">)</span>
+                        <span class="k">if</span> <span class="p">(</span>
+                            <span class="ow">not</span> <span class="n">created</span>
+                            <span class="ow">and</span> <span class="n">inv</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span>
+                        <span class="p">):</span>
+                            <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">inv</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                                <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+                                <span class="n">originating_application</span><span class="o">=</span><span class="n">app</span><span class="p">,</span>
+                                <span class="n">initiated_by_user</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                            <span class="p">)</span>
+                            <span class="n">inv</span><span class="o">.</span><span class="n">refresh_from_db</span><span class="p">()</span>
+                            <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                                <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Previous invite re-opened.&quot;</span>
+                            <span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="n">created</span><span class="p">:</span>
+                                <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                                    <span class="n">request</span><span class="p">,</span>
+                                    <span class="s2">&quot;Invite created awaiting acceptance.&quot;</span><span class="p">,</span>
+                                <span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>  <span class="c1"># reject</span>
+                        <span class="n">decline_reason</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                            <span class="s2">&quot;decline_reason&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span>
+                        <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+                        <span class="n">app</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">REJECTED</span>
+                        <span class="n">app</span><span class="o">.</span><span class="n">decided_at</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+                        <span class="k">if</span> <span class="n">decline_reason</span><span class="p">:</span>
+                            <span class="n">app</span><span class="o">.</span><span class="n">decline_reason</span> <span class="o">=</span> <span class="n">decline_reason</span>
+                            <span class="n">app</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+                                <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+                                    <span class="s2">&quot;status&quot;</span><span class="p">,</span>
+                                    <span class="s2">&quot;decided_at&quot;</span><span class="p">,</span>
+                                    <span class="s2">&quot;updated_at&quot;</span><span class="p">,</span>
+                                    <span class="s2">&quot;decline_reason&quot;</span><span class="p">,</span>
+                                <span class="p">]</span>
+                            <span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">app</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+                                <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+                                    <span class="s2">&quot;status&quot;</span><span class="p">,</span>
+                                    <span class="s2">&quot;decided_at&quot;</span><span class="p">,</span>
+                                    <span class="s2">&quot;updated_at&quot;</span><span class="p">,</span>
+                                <span class="p">]</span>
+                            <span class="p">)</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Application rejected.&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;invite_journalist&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_role</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to invite journalists.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">journalist_invite_form</span> <span class="o">=</span> <span class="n">JournalistInviteForm</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">journalist_invite_form</span><span class="o">.</span><span class="n">is_valid</span><span class="p">():</span>
+                <span class="n">user</span> <span class="o">=</span> <span class="n">journalist_invite_form</span><span class="o">.</span><span class="n">find_user</span><span class="p">()</span>
+                <span class="c1"># Prevent self-invite by non-admins</span>
+                <span class="k">if</span> <span class="n">user</span> <span class="o">==</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span>
+                    <span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span>
+                <span class="p">):</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="n">request</span><span class="p">,</span>
+                        <span class="s2">&quot;You cannot invite yourself as a journalist.&quot;</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                        <span class="n">reverse</span><span class="p">(</span>
+                            <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                            <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="p">:</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;User not found by that username/email.&quot;</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">inv</span><span class="p">,</span> <span class="n">created</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span>
+                        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                        <span class="n">invited_user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                        <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">created</span><span class="p">:</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Journalist invite sent.&quot;</span><span class="p">)</span>
+                        <span class="n">inv</span><span class="o">.</span><span class="n">queue_email</span><span class="p">()</span>
+                    <span class="k">elif</span> <span class="n">inv</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">:</span>
+                        <span class="n">inv</span><span class="o">.</span><span class="n">reset_pending</span><span class="p">()</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Previous invite re-sent.&quot;</span><span class="p">)</span>
+                        <span class="n">inv</span><span class="o">.</span><span class="n">queue_email</span><span class="p">()</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">messages</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                            <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Invite already pending or exists.&quot;</span>
+                        <span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;cancel_invite&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">&quot;You are not allowed to cancel invites.&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span>
+                        <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">invite_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;invite_id&quot;</span><span class="p">)</span>
+            <span class="n">inv</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                <span class="n">pk</span><span class="o">=</span><span class="n">invite_id</span><span class="p">,</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+                <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">inv</span><span class="p">:</span>
+                <span class="n">inv</span><span class="o">.</span><span class="n">mark_status</span><span class="p">(</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">CANCELED</span><span class="p">)</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;Invite canceled.&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_journalists&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+    <span class="n">pending_apps</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">PENDING</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;journalist&quot;</span><span class="p">,</span> <span class="s2">&quot;journalist__user&quot;</span><span class="p">)</span>
+    <span class="n">approved_apps</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">status__in</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED</span><span class="p">,</span>
+            <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED_AWAITING_ACCEPT</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;journalist&quot;</span><span class="p">,</span> <span class="s2">&quot;journalist__user&quot;</span><span class="p">)</span>
+    <span class="c1"># Hide self-add when already a journalist for this publisher</span>
+    <span class="n">has_active_membership</span> <span class="o">=</span> <span class="n">PublisherJournalistMembership</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">is_active</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="n">has_approved_app</span> <span class="o">=</span> <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">journalist__user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">status__in</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED</span><span class="p">,</span>
+            <span class="n">PublisherJournalistApplication</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">APPROVED_AWAITING_ACCEPT</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="n">has_accepted_invite</span> <span class="o">=</span> <span class="n">PublisherInvite</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">invited_user</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="p">,</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+        <span class="n">role_type</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">RoleType</span><span class="o">.</span><span class="n">JOURNALIST</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">PublisherInvite</span><span class="o">.</span><span class="n">Status</span><span class="o">.</span><span class="n">ACCEPTED</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="n">self_add_allowed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_active_membership</span> <span class="ow">or</span> <span class="n">has_approved_app</span> <span class="ow">or</span> <span class="n">has_accepted_invite</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">pending_articles_count</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">requires_review</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;active_section&quot;</span><span class="p">:</span> <span class="s2">&quot;journalists&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;section_title&quot;</span><span class="p">:</span> <span class="s2">&quot;Journalists&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;pending_apps&quot;</span><span class="p">:</span> <span class="n">pending_apps</span><span class="p">,</span>
+        <span class="s2">&quot;approved_apps&quot;</span><span class="p">:</span> <span class="n">approved_apps</span><span class="p">,</span>
+        <span class="s2">&quot;journalist_invite_form&quot;</span><span class="p">:</span> <span class="n">journalist_invite_form</span><span class="p">,</span>
+        <span class="s2">&quot;pending_journalist_invites&quot;</span><span class="p">:</span> <span class="n">pending_invites</span><span class="p">,</span>
+        <span class="s2">&quot;can_admin&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">),</span>
+        <span class="s2">&quot;self_add_allowed&quot;</span><span class="p">:</span> <span class="n">self_add_allowed</span><span class="p">,</span>
+        <span class="s2">&quot;pending_articles_count&quot;</span><span class="p">:</span> <span class="n">pending_articles_count</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/dashboard/journalists.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_dashboard_articles_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_dashboard_articles_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_dashboard_articles_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Articles section: approve pending and list recent articles.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered dashboard section or redirect.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;action&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;approve_article&quot;</span><span class="p">:</span>
+            <span class="n">article_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;article_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">article_id</span><span class="p">:</span>
+                <span class="n">article</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span>
+                    <span class="n">Article</span><span class="p">,</span> <span class="n">pk</span><span class="o">=</span><span class="n">article_id</span><span class="p">,</span> <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span><span class="p">:</span>
+                    <span class="n">article</span><span class="o">.</span><span class="n">approved</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">if</span> <span class="n">role_for_pub</span><span class="p">:</span>
+                        <span class="n">article</span><span class="o">.</span><span class="n">approved_by</span> <span class="o">=</span> <span class="n">role_for_pub</span>
+                    <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">(</span>
+                        <span class="n">update_fields</span><span class="o">=</span><span class="p">[</span>
+                            <span class="s2">&quot;approved&quot;</span><span class="p">,</span>
+                            <span class="s2">&quot;approved_by&quot;</span><span class="p">,</span>
+                            <span class="s2">&quot;updated_date&quot;</span><span class="p">,</span>
+                        <span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Approved: </span><span class="si">{</span><span class="n">article</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                <span class="n">reverse</span><span class="p">(</span>
+                    <span class="s2">&quot;newsfeed:publisher_dashboard_articles&quot;</span><span class="p">,</span>
+                    <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">publisher</span><span class="o">.</span><span class="n">slug</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+    <span class="n">pending_articles</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">requires_review</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;author&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">&quot;-published_date&quot;</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">recent_articles</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">&quot;author&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">&quot;-updated_date&quot;</span><span class="p">)[:</span><span class="mi">25</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">pending_articles_count</span> <span class="o">=</span> <span class="n">pending_articles</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;active_section&quot;</span><span class="p">:</span> <span class="s2">&quot;articles&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;section_title&quot;</span><span class="p">:</span> <span class="s2">&quot;Articles&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;pending_articles&quot;</span><span class="p">:</span> <span class="n">pending_articles</span><span class="p">,</span>
+        <span class="s2">&quot;recent_articles&quot;</span><span class="p">:</span> <span class="n">recent_articles</span><span class="p">,</span>
+        <span class="s2">&quot;can_admin&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">),</span>
+        <span class="s2">&quot;pending_articles_count&quot;</span><span class="p">:</span> <span class="n">pending_articles_count</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/dashboard/articles.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publisher_dashboard_readers_view">
+<a class="viewcode-back" href="../../newsfeed.html#newsfeed.publisher_views.publisher_dashboard_readers_view">[docs]</a>
+<span class="nd">@login_required</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">publisher_dashboard_readers_view</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">HttpRequest</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Readers section: show subscribers for this publisher.</span>
+
+<span class="sd">    :param request: HTTP request object.</span>
+<span class="sd">    :type request: HttpRequest</span>
+<span class="sd">    :param slug: Publisher slug.</span>
+<span class="sd">    :type slug: str</span>
+<span class="sd">    :return: Rendered dashboard section or redirect.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">publisher</span><span class="p">,</span> <span class="n">roles</span><span class="p">,</span> <span class="n">role_for_pub</span><span class="p">,</span> <span class="n">has_role</span><span class="p">,</span> <span class="n">has_admin</span><span class="p">,</span> <span class="n">denied</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_dashboard_common</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">denied</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">denied</span>
+    <span class="n">subscribers</span> <span class="o">=</span> <span class="n">Reader</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">subscriptions</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span>
+        <span class="s2">&quot;user&quot;</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">&quot;user__first_name&quot;</span><span class="p">,</span> <span class="s2">&quot;user__last_name&quot;</span><span class="p">,</span> <span class="s2">&quot;user__username&quot;</span><span class="p">)</span>
+    <span class="n">pending_articles_count</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span> <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">requires_review</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+        <span class="s2">&quot;active_section&quot;</span><span class="p">:</span> <span class="s2">&quot;readers&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;section_title&quot;</span><span class="p">:</span> <span class="s2">&quot;Readers&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;subscribers&quot;</span><span class="p">:</span> <span class="n">subscribers</span><span class="p">,</span>
+        <span class="s2">&quot;can_admin&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">has_admin</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">),</span>
+        <span class="s2">&quot;pending_articles_count&quot;</span><span class="p">:</span> <span class="n">pending_articles_count</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;newsfeed/dashboard/readers.html&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Dan Edwards.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

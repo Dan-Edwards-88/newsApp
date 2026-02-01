@@ -1,0 +1,831 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsApp &mdash; newsApp 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="manage module" href="manage.html" />
+    <link rel="prev" title="newsApp documentation" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            newsApp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">newsApp</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="manage.html">manage module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html">newsApp package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html">newsfeed package</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">newsApp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">newsApp</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/modules.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="newsapp">
+<h1>newsApp<a class="headerlink" href="#newsapp" title="Link to this heading"></a></h1>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="manage.html">manage module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="manage.html#manage.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="newsApp.html">newsApp package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#module-newsApp.asgi">newsApp.asgi module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#module-newsApp.settings">newsApp.settings module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsApp.html#newsApp.settings.env_bool"><code class="docutils literal notranslate"><span class="pre">env_bool()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsApp.html#newsApp.settings.env_list"><code class="docutils literal notranslate"><span class="pre">env_list()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#module-newsApp.urls">newsApp.urls module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#module-newsApp.wsgi">newsApp.wsgi module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsApp.html#module-newsApp">Module contents</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="newsfeed.html">newsfeed package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.admin">newsfeed.admin module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.actions"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.actions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.approve_selected_articles"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.approve_selected_articles()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.get_queryset"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.get_queryset()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.has_change_permission"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.has_change_permission()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.media"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ArticleAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">ArticleAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.CommentsAdmin"><code class="docutils literal notranslate"><span class="pre">CommentsAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.CommentsAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">CommentsAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.CommentsAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">CommentsAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.CommentsAdmin.media"><code class="docutils literal notranslate"><span class="pre">CommentsAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.CommentsAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">CommentsAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin"><code class="docutils literal notranslate"><span class="pre">EditorAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.get_queryset"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.get_queryset()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.has_add_permission"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.has_add_permission()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.has_change_permission"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.has_change_permission()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.has_delete_permission"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.has_delete_permission()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.media"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.EditorAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">EditorAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.JournalistAdmin"><code class="docutils literal notranslate"><span class="pre">JournalistAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.JournalistAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">JournalistAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.JournalistAdmin.media"><code class="docutils literal notranslate"><span class="pre">JournalistAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.JournalistAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">JournalistAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.actions"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.actions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.get_queryset"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.get_queryset()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.media"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.search_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.NewsletterAdmin.send_selected_newsletters"><code class="docutils literal notranslate"><span class="pre">NewsletterAdmin.send_selected_newsletters()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherAdmin"><code class="docutils literal notranslate"><span class="pre">PublisherAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">PublisherAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherAdmin.media"><code class="docutils literal notranslate"><span class="pre">PublisherAdmin.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.actions"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.actions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.approve_applications"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.approve_applications()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.get_queryset"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.get_queryset()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.has_add_permission"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.has_add_permission()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.media"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.reject_applications"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.reject_applications()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.PublisherJournalistApplicationAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ReaderAdmin"><code class="docutils literal notranslate"><span class="pre">ReaderAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ReaderAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">ReaderAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ReaderAdmin.media"><code class="docutils literal notranslate"><span class="pre">ReaderAdmin.media</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ReaderAdmin.search_fields"><code class="docutils literal notranslate"><span class="pre">ReaderAdmin.search_fields</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ThumbsAdmin"><code class="docutils literal notranslate"><span class="pre">ThumbsAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ThumbsAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">ThumbsAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.ThumbsAdmin.media"><code class="docutils literal notranslate"><span class="pre">ThumbsAdmin.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.admin.UserAdmin"><code class="docutils literal notranslate"><span class="pre">UserAdmin</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.UserAdmin.fieldsets"><code class="docutils literal notranslate"><span class="pre">UserAdmin.fieldsets</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.UserAdmin.list_display"><code class="docutils literal notranslate"><span class="pre">UserAdmin.list_display</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.UserAdmin.list_filter"><code class="docutils literal notranslate"><span class="pre">UserAdmin.list_filter</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.admin.UserAdmin.media"><code class="docutils literal notranslate"><span class="pre">UserAdmin.media</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.api_views">newsfeed.api_views module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.api_views.api_articles_view"><code class="docutils literal notranslate"><span class="pre">api_articles_view()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.apps">newsfeed.apps module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.apps.NewsfeedConfig"><code class="docutils literal notranslate"><span class="pre">NewsfeedConfig</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.apps.NewsfeedConfig.default_auto_field"><code class="docutils literal notranslate"><span class="pre">NewsfeedConfig.default_auto_field</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.apps.NewsfeedConfig.name"><code class="docutils literal notranslate"><span class="pre">NewsfeedConfig.name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.apps.NewsfeedConfig.ready"><code class="docutils literal notranslate"><span class="pre">NewsfeedConfig.ready()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.context_processors">newsfeed.context_processors module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.Crumb"><code class="docutils literal notranslate"><span class="pre">Crumb</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.Crumb.name"><code class="docutils literal notranslate"><span class="pre">Crumb.name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.Crumb.url"><code class="docutils literal notranslate"><span class="pre">Crumb.url</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.auto_breadcrumbs"><code class="docutils literal notranslate"><span class="pre">auto_breadcrumbs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.pending_invites_count"><code class="docutils literal notranslate"><span class="pre">pending_invites_count()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.context_processors.user_publishers"><code class="docutils literal notranslate"><span class="pre">user_publishers()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.editor_views">newsfeed.editor_views module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.editor_views.approve_article_view"><code class="docutils literal notranslate"><span class="pre">approve_article_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.editor_views.delete_article_as_editor_view"><code class="docutils literal notranslate"><span class="pre">delete_article_as_editor_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.editor_views.edit_article_as_editor_view"><code class="docutils literal notranslate"><span class="pre">edit_article_as_editor_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.editor_views.relinquish_editor_role_view"><code class="docutils literal notranslate"><span class="pre">relinquish_editor_role_view()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.email_utils">newsfeed.email_utils module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.email_utils.render_invite_email"><code class="docutils literal notranslate"><span class="pre">render_invite_email()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.email_utils.send_invite_email"><code class="docutils literal notranslate"><span class="pre">send_invite_email()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.forms">newsfeed.forms module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ArticleForm"><code class="docutils literal notranslate"><span class="pre">ArticleForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ArticleForm.Meta"><code class="docutils literal notranslate"><span class="pre">ArticleForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ArticleForm.base_fields"><code class="docutils literal notranslate"><span class="pre">ArticleForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ArticleForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">ArticleForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ArticleForm.media"><code class="docutils literal notranslate"><span class="pre">ArticleForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.AuthenticationForm"><code class="docutils literal notranslate"><span class="pre">AuthenticationForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.AuthenticationForm.base_fields"><code class="docutils literal notranslate"><span class="pre">AuthenticationForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.AuthenticationForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">AuthenticationForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.AuthenticationForm.media"><code class="docutils literal notranslate"><span class="pre">AuthenticationForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.CommentForm"><code class="docutils literal notranslate"><span class="pre">CommentForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.CommentForm.Meta"><code class="docutils literal notranslate"><span class="pre">CommentForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.CommentForm.base_fields"><code class="docutils literal notranslate"><span class="pre">CommentForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.CommentForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">CommentForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.CommentForm.media"><code class="docutils literal notranslate"><span class="pre">CommentForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorArticleForm"><code class="docutils literal notranslate"><span class="pre">EditorArticleForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorArticleForm.base_fields"><code class="docutils literal notranslate"><span class="pre">EditorArticleForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorArticleForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">EditorArticleForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorArticleForm.media"><code class="docutils literal notranslate"><span class="pre">EditorArticleForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm.already_editor"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm.already_editor()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm.base_fields"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm.find_user"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm.find_user()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.EditorInviteForm.media"><code class="docutils literal notranslate"><span class="pre">EditorInviteForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordChangeForm"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordChangeForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordChangeForm.base_fields"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordChangeForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordChangeForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordChangeForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordChangeForm.media"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordChangeForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordResetForm"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordResetForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordResetForm.base_fields"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordResetForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordResetForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordResetForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingPasswordResetForm.media"><code class="docutils literal notranslate"><span class="pre">FloatingPasswordResetForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingSetPasswordForm"><code class="docutils literal notranslate"><span class="pre">FloatingSetPasswordForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingSetPasswordForm.base_fields"><code class="docutils literal notranslate"><span class="pre">FloatingSetPasswordForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingSetPasswordForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">FloatingSetPasswordForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.FloatingSetPasswordForm.media"><code class="docutils literal notranslate"><span class="pre">FloatingSetPasswordForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.JournalistInviteForm"><code class="docutils literal notranslate"><span class="pre">JournalistInviteForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.JournalistInviteForm.base_fields"><code class="docutils literal notranslate"><span class="pre">JournalistInviteForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.JournalistInviteForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">JournalistInviteForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.JournalistInviteForm.find_user"><code class="docutils literal notranslate"><span class="pre">JournalistInviteForm.find_user()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.JournalistInviteForm.media"><code class="docutils literal notranslate"><span class="pre">JournalistInviteForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ProfileUpdateForm"><code class="docutils literal notranslate"><span class="pre">ProfileUpdateForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ProfileUpdateForm.base_fields"><code class="docutils literal notranslate"><span class="pre">ProfileUpdateForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ProfileUpdateForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">ProfileUpdateForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ProfileUpdateForm.media"><code class="docutils literal notranslate"><span class="pre">ProfileUpdateForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherCreateForm"><code class="docutils literal notranslate"><span class="pre">PublisherCreateForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherCreateForm.Meta"><code class="docutils literal notranslate"><span class="pre">PublisherCreateForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherCreateForm.base_fields"><code class="docutils literal notranslate"><span class="pre">PublisherCreateForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherCreateForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">PublisherCreateForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherCreateForm.media"><code class="docutils literal notranslate"><span class="pre">PublisherCreateForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForPublisherForm"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForPublisherForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForPublisherForm.Meta"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForPublisherForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForPublisherForm.base_fields"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForPublisherForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForPublisherForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForPublisherForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForPublisherForm.media"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForPublisherForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForm"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForm.Meta"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForm.base_fields"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherJournalistApplicationForm.media"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplicationForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherSettingsForm"><code class="docutils literal notranslate"><span class="pre">PublisherSettingsForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherSettingsForm.Meta"><code class="docutils literal notranslate"><span class="pre">PublisherSettingsForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherSettingsForm.base_fields"><code class="docutils literal notranslate"><span class="pre">PublisherSettingsForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherSettingsForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">PublisherSettingsForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.PublisherSettingsForm.media"><code class="docutils literal notranslate"><span class="pre">PublisherSettingsForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderProfileForm"><code class="docutils literal notranslate"><span class="pre">ReaderProfileForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderProfileForm.Meta"><code class="docutils literal notranslate"><span class="pre">ReaderProfileForm.Meta</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderProfileForm.base_fields"><code class="docutils literal notranslate"><span class="pre">ReaderProfileForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderProfileForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">ReaderProfileForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderProfileForm.media"><code class="docutils literal notranslate"><span class="pre">ReaderProfileForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm.base_fields"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm.clean"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm.clean()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm.clean_email"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm.clean_email()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.ReaderSignupForm.media"><code class="docutils literal notranslate"><span class="pre">ReaderSignupForm.media</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.forms.TransferAdminForm"><code class="docutils literal notranslate"><span class="pre">TransferAdminForm</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.TransferAdminForm.base_fields"><code class="docutils literal notranslate"><span class="pre">TransferAdminForm.base_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.TransferAdminForm.declared_fields"><code class="docutils literal notranslate"><span class="pre">TransferAdminForm.declared_fields</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.forms.TransferAdminForm.media"><code class="docutils literal notranslate"><span class="pre">TransferAdminForm.media</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.journalist_views">newsfeed.journalist_views module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.add_article_view"><code class="docutils literal notranslate"><span class="pre">add_article_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.apply_to_publisher_view"><code class="docutils literal notranslate"><span class="pre">apply_to_publisher_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.delete_article_view"><code class="docutils literal notranslate"><span class="pre">delete_article_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.edit_article_view"><code class="docutils literal notranslate"><span class="pre">edit_article_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.journalist_view"><code class="docutils literal notranslate"><span class="pre">journalist_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.relinquish_journalist_permission_view"><code class="docutils literal notranslate"><span class="pre">relinquish_journalist_permission_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.relinquish_journalist_role_view"><code class="docutils literal notranslate"><span class="pre">relinquish_journalist_role_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.subscribe_journalist_view"><code class="docutils literal notranslate"><span class="pre">subscribe_journalist_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.tinymce_image_upload_view"><code class="docutils literal notranslate"><span class="pre">tinymce_image_upload_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.journalist_views.unsubscribe_journalist_view"><code class="docutils literal notranslate"><span class="pre">unsubscribe_journalist_view()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.models">newsfeed.models module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article"><code class="docutils literal notranslate"><span class="pre">Article</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Article.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Article.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.approved"><code class="docutils literal notranslate"><span class="pre">Article.approved</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.approved_by"><code class="docutils literal notranslate"><span class="pre">Article.approved_by</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.approved_by_id"><code class="docutils literal notranslate"><span class="pre">Article.approved_by_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.author"><code class="docutils literal notranslate"><span class="pre">Article.author</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.author_id"><code class="docutils literal notranslate"><span class="pre">Article.author_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.comments_set"><code class="docutils literal notranslate"><span class="pre">Article.comments_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.content"><code class="docutils literal notranslate"><span class="pre">Article.content</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.get_next_by_published_date"><code class="docutils literal notranslate"><span class="pre">Article.get_next_by_published_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.get_previous_by_published_date"><code class="docutils literal notranslate"><span class="pre">Article.get_previous_by_published_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.id"><code class="docutils literal notranslate"><span class="pre">Article.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.images"><code class="docutils literal notranslate"><span class="pre">Article.images</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.independent_authors"><code class="docutils literal notranslate"><span class="pre">Article.independent_authors</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.is_sample_submission"><code class="docutils literal notranslate"><span class="pre">Article.is_sample_submission</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.newsletter_set"><code class="docutils literal notranslate"><span class="pre">Article.newsletter_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.objects"><code class="docutils literal notranslate"><span class="pre">Article.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.post_to_author_x_on_approval"><code class="docutils literal notranslate"><span class="pre">Article.post_to_author_x_on_approval</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.post_to_publisher_x_on_approval"><code class="docutils literal notranslate"><span class="pre">Article.post_to_publisher_x_on_approval</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.published_date"><code class="docutils literal notranslate"><span class="pre">Article.published_date</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.publisher"><code class="docutils literal notranslate"><span class="pre">Article.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.publisher_id"><code class="docutils literal notranslate"><span class="pre">Article.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.requires_review"><code class="docutils literal notranslate"><span class="pre">Article.requires_review</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.sample_for_application"><code class="docutils literal notranslate"><span class="pre">Article.sample_for_application</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.sample_for_application_id"><code class="docutils literal notranslate"><span class="pre">Article.sample_for_application_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.save"><code class="docutils literal notranslate"><span class="pre">Article.save()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.summary"><code class="docutils literal notranslate"><span class="pre">Article.summary</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.tags"><code class="docutils literal notranslate"><span class="pre">Article.tags</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.thumbs_set"><code class="docutils literal notranslate"><span class="pre">Article.thumbs_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.title"><code class="docutils literal notranslate"><span class="pre">Article.title</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Article.updated_date"><code class="docutils literal notranslate"><span class="pre">Article.updated_date</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote"><code class="docutils literal notranslate"><span class="pre">CommentVote</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">CommentVote.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">CommentVote.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.comment"><code class="docutils literal notranslate"><span class="pre">CommentVote.comment</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.comment_id"><code class="docutils literal notranslate"><span class="pre">CommentVote.comment_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.created_at"><code class="docutils literal notranslate"><span class="pre">CommentVote.created_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.get_next_by_created_at"><code class="docutils literal notranslate"><span class="pre">CommentVote.get_next_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.get_previous_by_created_at"><code class="docutils literal notranslate"><span class="pre">CommentVote.get_previous_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.id"><code class="docutils literal notranslate"><span class="pre">CommentVote.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.is_upvote"><code class="docutils literal notranslate"><span class="pre">CommentVote.is_upvote</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.objects"><code class="docutils literal notranslate"><span class="pre">CommentVote.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.reader"><code class="docutils literal notranslate"><span class="pre">CommentVote.reader</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.CommentVote.reader_id"><code class="docutils literal notranslate"><span class="pre">CommentVote.reader_id</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments"><code class="docutils literal notranslate"><span class="pre">Comments</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Comments.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Comments.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.article"><code class="docutils literal notranslate"><span class="pre">Comments.article</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.article_id"><code class="docutils literal notranslate"><span class="pre">Comments.article_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.content"><code class="docutils literal notranslate"><span class="pre">Comments.content</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.created_at"><code class="docutils literal notranslate"><span class="pre">Comments.created_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.get_next_by_created_at"><code class="docutils literal notranslate"><span class="pre">Comments.get_next_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.get_next_by_updated_at"><code class="docutils literal notranslate"><span class="pre">Comments.get_next_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.get_previous_by_created_at"><code class="docutils literal notranslate"><span class="pre">Comments.get_previous_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.get_previous_by_updated_at"><code class="docutils literal notranslate"><span class="pre">Comments.get_previous_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.id"><code class="docutils literal notranslate"><span class="pre">Comments.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.is_removed"><code class="docutils literal notranslate"><span class="pre">Comments.is_removed</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.objects"><code class="docutils literal notranslate"><span class="pre">Comments.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.parent"><code class="docutils literal notranslate"><span class="pre">Comments.parent</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.parent_id"><code class="docutils literal notranslate"><span class="pre">Comments.parent_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.reader"><code class="docutils literal notranslate"><span class="pre">Comments.reader</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.reader_id"><code class="docutils literal notranslate"><span class="pre">Comments.reader_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.removed_by"><code class="docutils literal notranslate"><span class="pre">Comments.removed_by</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.removed_by_id"><code class="docutils literal notranslate"><span class="pre">Comments.removed_by_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.replies"><code class="docutils literal notranslate"><span class="pre">Comments.replies</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.updated_at"><code class="docutils literal notranslate"><span class="pre">Comments.updated_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Comments.votes"><code class="docutils literal notranslate"><span class="pre">Comments.votes</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor"><code class="docutils literal notranslate"><span class="pre">Editor</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Editor.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Editor.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.article_set"><code class="docutils literal notranslate"><span class="pre">Editor.article_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.comments_set"><code class="docutils literal notranslate"><span class="pre">Editor.comments_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.display_name"><code class="docutils literal notranslate"><span class="pre">Editor.display_name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.email"><code class="docutils literal notranslate"><span class="pre">Editor.email</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.id"><code class="docutils literal notranslate"><span class="pre">Editor.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.is_publisher_admin"><code class="docutils literal notranslate"><span class="pre">Editor.is_publisher_admin</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.objects"><code class="docutils literal notranslate"><span class="pre">Editor.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.publisher"><code class="docutils literal notranslate"><span class="pre">Editor.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.publisher_id"><code class="docutils literal notranslate"><span class="pre">Editor.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.user"><code class="docutils literal notranslate"><span class="pre">Editor.user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Editor.user_id"><code class="docutils literal notranslate"><span class="pre">Editor.user_id</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist"><code class="docutils literal notranslate"><span class="pre">Journalist</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Journalist.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Journalist.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.article_set"><code class="docutils literal notranslate"><span class="pre">Journalist.article_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.bio"><code class="docutils literal notranslate"><span class="pre">Journalist.bio</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.display_name"><code class="docutils literal notranslate"><span class="pre">Journalist.display_name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.followers"><code class="docutils literal notranslate"><span class="pre">Journalist.followers</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.id"><code class="docutils literal notranslate"><span class="pre">Journalist.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.newsletter_set"><code class="docutils literal notranslate"><span class="pre">Journalist.newsletter_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.objects"><code class="docutils literal notranslate"><span class="pre">Journalist.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.public_name"><code class="docutils literal notranslate"><span class="pre">Journalist.public_name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.publisher_applications"><code class="docutils literal notranslate"><span class="pre">Journalist.publisher_applications</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.save"><code class="docutils literal notranslate"><span class="pre">Journalist.save()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.slug"><code class="docutils literal notranslate"><span class="pre">Journalist.slug</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.user"><code class="docutils literal notranslate"><span class="pre">Journalist.user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.user_followers"><code class="docutils literal notranslate"><span class="pre">Journalist.user_followers</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Journalist.user_id"><code class="docutils literal notranslate"><span class="pre">Journalist.user_id</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter"><code class="docutils literal notranslate"><span class="pre">Newsletter</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Newsletter.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Newsletter.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.articles"><code class="docutils literal notranslate"><span class="pre">Newsletter.articles</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.content"><code class="docutils literal notranslate"><span class="pre">Newsletter.content</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.get_next_by_sent_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.get_next_by_sent_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.get_next_by_updated_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.get_next_by_updated_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.get_previous_by_sent_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.get_previous_by_sent_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.get_previous_by_updated_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.get_previous_by_updated_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.id"><code class="docutils literal notranslate"><span class="pre">Newsletter.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.independent_authors"><code class="docutils literal notranslate"><span class="pre">Newsletter.independent_authors</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.journalist"><code class="docutils literal notranslate"><span class="pre">Newsletter.journalist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.journalist_id"><code class="docutils literal notranslate"><span class="pre">Newsletter.journalist_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.objects"><code class="docutils literal notranslate"><span class="pre">Newsletter.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.publisher"><code class="docutils literal notranslate"><span class="pre">Newsletter.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.publisher_id"><code class="docutils literal notranslate"><span class="pre">Newsletter.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.readers"><code class="docutils literal notranslate"><span class="pre">Newsletter.readers</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.sent_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.sent_date</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.title"><code class="docutils literal notranslate"><span class="pre">Newsletter.title</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Newsletter.updated_date"><code class="docutils literal notranslate"><span class="pre">Newsletter.updated_date</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher"><code class="docutils literal notranslate"><span class="pre">Publisher</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Publisher.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Publisher.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.article_set"><code class="docutils literal notranslate"><span class="pre">Publisher.article_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.contact_email"><code class="docutils literal notranslate"><span class="pre">Publisher.contact_email</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.editor_set"><code class="docutils literal notranslate"><span class="pre">Publisher.editor_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.id"><code class="docutils literal notranslate"><span class="pre">Publisher.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.invites"><code class="docutils literal notranslate"><span class="pre">Publisher.invites</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.journalist_applications"><code class="docutils literal notranslate"><span class="pre">Publisher.journalist_applications</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.journalist_memberships"><code class="docutils literal notranslate"><span class="pre">Publisher.journalist_memberships</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.name"><code class="docutils literal notranslate"><span class="pre">Publisher.name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.newsletter_set"><code class="docutils literal notranslate"><span class="pre">Publisher.newsletter_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.objects"><code class="docutils literal notranslate"><span class="pre">Publisher.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.requires_review_by_default"><code class="docutils literal notranslate"><span class="pre">Publisher.requires_review_by_default</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.save"><code class="docutils literal notranslate"><span class="pre">Publisher.save()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.slug"><code class="docutils literal notranslate"><span class="pre">Publisher.slug</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.subscribers"><code class="docutils literal notranslate"><span class="pre">Publisher.subscribers</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.user_subscribers"><code class="docutils literal notranslate"><span class="pre">Publisher.user_subscribers</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.website"><code class="docutils literal notranslate"><span class="pre">Publisher.website</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.x_access_token"><code class="docutils literal notranslate"><span class="pre">Publisher.x_access_token</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.x_handle"><code class="docutils literal notranslate"><span class="pre">Publisher.x_handle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.x_refresh_token"><code class="docutils literal notranslate"><span class="pre">Publisher.x_refresh_token</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.x_token_expires_at"><code class="docutils literal notranslate"><span class="pre">Publisher.x_token_expires_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Publisher.x_token_scopes"><code class="docutils literal notranslate"><span class="pre">Publisher.x_token_scopes</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite"><code class="docutils literal notranslate"><span class="pre">PublisherInvite</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.RoleType"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.RoleType</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.Status"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.Status</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.canceled_at"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.canceled_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.created_at"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.created_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.decided_at"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.decided_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.get_next_by_created_at"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.get_next_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.get_previous_by_created_at"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.get_previous_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.get_role_type_display"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.get_role_type_display()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.get_status_display"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.get_status_display()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.id"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.initiated_by_user"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.initiated_by_user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.invited_user"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.invited_user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.invited_user_id"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.invited_user_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.mark_status"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.mark_status()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.objects"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.originating_application"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.originating_application</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.originating_application_id"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.originating_application_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.publisher"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.publisher_id"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.queue_email"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.queue_email()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.reset_pending"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.reset_pending()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.role_type"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.role_type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherInvite.status"><code class="docutils literal notranslate"><span class="pre">PublisherInvite.status</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.Status"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.Status</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.awaiting_acceptance"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.awaiting_acceptance</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.created_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.created_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.decided_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.decided_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.decline_reason"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.decline_reason</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.generated_invite"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.generated_invite</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.get_next_by_created_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.get_next_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.get_next_by_updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.get_next_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.get_previous_by_created_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.get_previous_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.get_previous_by_updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.get_previous_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.get_status_display"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.get_status_display()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.journalist"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.journalist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.journalist_id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.journalist_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.mark_withdrawn"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.mark_withdrawn()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.motivation"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.motivation</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.objects"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.publisher"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.publisher_id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.sample_article"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.sample_article</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.status"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.status</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistApplication.updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistApplication.updated_at</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.Source"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.Source</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.activate"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.activate()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.deactivate"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.deactivate()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.ended_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.ended_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.get_next_by_started_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.get_next_by_started_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.get_next_by_updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.get_next_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.get_previous_by_started_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.get_previous_by_started_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.get_previous_by_updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.get_previous_by_updated_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.get_source_display"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.get_source_display()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.is_active"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.is_active</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.objects"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.publisher"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.publisher</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.publisher_id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.publisher_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.source"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.source</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.started_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.started_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.updated_at"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.updated_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.user"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.PublisherJournalistMembership.user_id"><code class="docutils literal notranslate"><span class="pre">PublisherJournalistMembership.user_id</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader"><code class="docutils literal notranslate"><span class="pre">Reader</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Reader.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Reader.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.comments_set"><code class="docutils literal notranslate"><span class="pre">Reader.comments_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.commentvote_set"><code class="docutils literal notranslate"><span class="pre">Reader.commentvote_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.email"><code class="docutils literal notranslate"><span class="pre">Reader.email</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.get_next_by_registration_date"><code class="docutils literal notranslate"><span class="pre">Reader.get_next_by_registration_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.get_previous_by_registration_date"><code class="docutils literal notranslate"><span class="pre">Reader.get_previous_by_registration_date()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.id"><code class="docutils literal notranslate"><span class="pre">Reader.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.name"><code class="docutils literal notranslate"><span class="pre">Reader.name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.newsletter_set"><code class="docutils literal notranslate"><span class="pre">Reader.newsletter_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.objects"><code class="docutils literal notranslate"><span class="pre">Reader.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.photo"><code class="docutils literal notranslate"><span class="pre">Reader.photo</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.registration_date"><code class="docutils literal notranslate"><span class="pre">Reader.registration_date</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.subscriptions"><code class="docutils literal notranslate"><span class="pre">Reader.subscriptions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.thumbs_set"><code class="docutils literal notranslate"><span class="pre">Reader.thumbs_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.user"><code class="docutils literal notranslate"><span class="pre">Reader.user</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.user_id"><code class="docutils literal notranslate"><span class="pre">Reader.user_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Reader.writer_subscriptions"><code class="docutils literal notranslate"><span class="pre">Reader.writer_subscriptions</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs"><code class="docutils literal notranslate"><span class="pre">Thumbs</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">Thumbs.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">Thumbs.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.article"><code class="docutils literal notranslate"><span class="pre">Thumbs.article</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.article_id"><code class="docutils literal notranslate"><span class="pre">Thumbs.article_id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.created_at"><code class="docutils literal notranslate"><span class="pre">Thumbs.created_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.get_next_by_created_at"><code class="docutils literal notranslate"><span class="pre">Thumbs.get_next_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.get_previous_by_created_at"><code class="docutils literal notranslate"><span class="pre">Thumbs.get_previous_by_created_at()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.id"><code class="docutils literal notranslate"><span class="pre">Thumbs.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.is_upvote"><code class="docutils literal notranslate"><span class="pre">Thumbs.is_upvote</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.objects"><code class="docutils literal notranslate"><span class="pre">Thumbs.objects</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.reader"><code class="docutils literal notranslate"><span class="pre">Thumbs.reader</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.Thumbs.reader_id"><code class="docutils literal notranslate"><span class="pre">Thumbs.reader_id</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.models.User"><code class="docutils literal notranslate"><span class="pre">User</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.DoesNotExist"><code class="docutils literal notranslate"><span class="pre">User.DoesNotExist</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.MultipleObjectsReturned"><code class="docutils literal notranslate"><span class="pre">User.MultipleObjectsReturned</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.Role"><code class="docutils literal notranslate"><span class="pre">User.Role</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.date_joined"><code class="docutils literal notranslate"><span class="pre">User.date_joined</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.editor_roles"><code class="docutils literal notranslate"><span class="pre">User.editor_roles</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.email"><code class="docutils literal notranslate"><span class="pre">User.email</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.first_name"><code class="docutils literal notranslate"><span class="pre">User.first_name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.get_next_by_date_joined"><code class="docutils literal notranslate"><span class="pre">User.get_next_by_date_joined()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.get_previous_by_date_joined"><code class="docutils literal notranslate"><span class="pre">User.get_previous_by_date_joined()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.get_role_display"><code class="docutils literal notranslate"><span class="pre">User.get_role_display()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.groups"><code class="docutils literal notranslate"><span class="pre">User.groups</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.id"><code class="docutils literal notranslate"><span class="pre">User.id</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.independent_articles"><code class="docutils literal notranslate"><span class="pre">User.independent_articles</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.independent_newsletters"><code class="docutils literal notranslate"><span class="pre">User.independent_newsletters</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.is_active"><code class="docutils literal notranslate"><span class="pre">User.is_active</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.is_staff"><code class="docutils literal notranslate"><span class="pre">User.is_staff</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.is_superuser"><code class="docutils literal notranslate"><span class="pre">User.is_superuser</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.journalist_memberships"><code class="docutils literal notranslate"><span class="pre">User.journalist_memberships</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.journalist_profile"><code class="docutils literal notranslate"><span class="pre">User.journalist_profile</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.journalist_subscriptions"><code class="docutils literal notranslate"><span class="pre">User.journalist_subscriptions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.last_login"><code class="docutils literal notranslate"><span class="pre">User.last_login</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.last_name"><code class="docutils literal notranslate"><span class="pre">User.last_name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.logentry_set"><code class="docutils literal notranslate"><span class="pre">User.logentry_set</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.password"><code class="docutils literal notranslate"><span class="pre">User.password</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.publisher_invites"><code class="docutils literal notranslate"><span class="pre">User.publisher_invites</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.reader_profile"><code class="docutils literal notranslate"><span class="pre">User.reader_profile</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.role"><code class="docutils literal notranslate"><span class="pre">User.role</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.subscriptions"><code class="docutils literal notranslate"><span class="pre">User.subscriptions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.user_permissions"><code class="docutils literal notranslate"><span class="pre">User.user_permissions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.username"><code class="docutils literal notranslate"><span class="pre">User.username</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.x_access_token"><code class="docutils literal notranslate"><span class="pre">User.x_access_token</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.x_handle"><code class="docutils literal notranslate"><span class="pre">User.x_handle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.x_refresh_token"><code class="docutils literal notranslate"><span class="pre">User.x_refresh_token</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.x_token_expires_at"><code class="docutils literal notranslate"><span class="pre">User.x_token_expires_at</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.models.User.x_token_scopes"><code class="docutils literal notranslate"><span class="pre">User.x_token_scopes</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.publisher_views">newsfeed.publisher_views module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.create_publisher_view"><code class="docutils literal notranslate"><span class="pre">create_publisher_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_dashboard_articles_view"><code class="docutils literal notranslate"><span class="pre">publisher_dashboard_articles_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_dashboard_editors_view"><code class="docutils literal notranslate"><span class="pre">publisher_dashboard_editors_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_dashboard_journalists_view"><code class="docutils literal notranslate"><span class="pre">publisher_dashboard_journalists_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_dashboard_overview_view"><code class="docutils literal notranslate"><span class="pre">publisher_dashboard_overview_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_dashboard_readers_view"><code class="docutils literal notranslate"><span class="pre">publisher_dashboard_readers_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_view"><code class="docutils literal notranslate"><span class="pre">publisher_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_x_callback_view"><code class="docutils literal notranslate"><span class="pre">publisher_x_callback_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_x_connect_view"><code class="docutils literal notranslate"><span class="pre">publisher_x_connect_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.publisher_x_disconnect_view"><code class="docutils literal notranslate"><span class="pre">publisher_x_disconnect_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.subscribe_publisher_view"><code class="docutils literal notranslate"><span class="pre">subscribe_publisher_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.publisher_views.unsubscribe_publisher_view"><code class="docutils literal notranslate"><span class="pre">unsubscribe_publisher_view()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.roles">newsfeed.roles module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.roles.setup_roles_and_permissions"><code class="docutils literal notranslate"><span class="pre">setup_roles_and_permissions()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.serializers">newsfeed.serializers module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.serializers.serialize_article"><code class="docutils literal notranslate"><span class="pre">serialize_article()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.signals">newsfeed.signals module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.add_editor_group_on_editor_create"><code class="docutils literal notranslate"><span class="pre">add_editor_group_on_editor_create()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.add_journalist_group_on_journalist_create"><code class="docutils literal notranslate"><span class="pre">add_journalist_group_on_journalist_create()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.add_reader_group_on_reader_profile"><code class="docutils literal notranslate"><span class="pre">add_reader_group_on_reader_profile()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.add_reader_group_on_user_create"><code class="docutils literal notranslate"><span class="pre">add_reader_group_on_user_create()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.enforce_role_fields"><code class="docutils literal notranslate"><span class="pre">enforce_role_fields()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.notify_editors_on_article_submission"><code class="docutils literal notranslate"><span class="pre">notify_editors_on_article_submission()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.notify_readers_on_article_approval"><code class="docutils literal notranslate"><span class="pre">notify_readers_on_article_approval()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.signals.track_article_approval_state"><code class="docutils literal notranslate"><span class="pre">track_article_approval_state()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.tests">newsfeed.tests module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsApproval"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsApproval</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsApproval.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsApproval.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsApproval.test_approve_article_sets_approved_by_editor"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsApproval.test_approve_article_sets_approved_by_editor()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsApproval.test_approve_article_sets_approved_flag"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsApproval.test_approve_article_sets_approved_flag()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsApproval.test_approve_without_editor_permission_fails"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsApproval.test_approve_without_editor_permission_fails()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsNewsletter"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsNewsletter</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsNewsletter.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsNewsletter.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestAdminActionsNewsletter.test_send_newsletter_sends_email"><code class="docutils literal notranslate"><span class="pre">TestAdminActionsNewsletter.test_send_newsletter_sends_email()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles"><code class="docutils literal notranslate"><span class="pre">TestApiArticles</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestApiArticles.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles.test_filter_by_journalist_slug"><code class="docutils literal notranslate"><span class="pre">TestApiArticles.test_filter_by_journalist_slug()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles.test_filter_by_publisher_slug"><code class="docutils literal notranslate"><span class="pre">TestApiArticles.test_filter_by_publisher_slug()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles.test_reader_subscription_filters_articles"><code class="docutils literal notranslate"><span class="pre">TestApiArticles.test_reader_subscription_filters_articles()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestApiArticles.test_xml_format"><code class="docutils literal notranslate"><span class="pre">TestApiArticles.test_xml_format()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions.test_add_comment_to_article"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions.test_add_comment_to_article()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions.test_hide_unhide_comment_permissions"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions.test_hide_unhide_comment_permissions()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions.test_toggle_comment_vote"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions.test_toggle_comment_vote()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestArticleDetailInteractions.test_toggle_thumb_up_and_remove"><code class="docutils literal notranslate"><span class="pre">TestArticleDetailInteractions.test_toggle_thumb_up_and_remove()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublicViews"><code class="docutils literal notranslate"><span class="pre">TestPublicViews</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublicViews.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestPublicViews.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublicViews.test_home_shows_only_approved_articles"><code class="docutils literal notranslate"><span class="pre">TestPublicViews.test_home_shows_only_approved_articles()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublicViews.test_search_filters_results"><code class="docutils literal notranslate"><span class="pre">TestPublicViews.test_search_filters_results()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublisherAndJournalistFlows"><code class="docutils literal notranslate"><span class="pre">TestPublisherAndJournalistFlows</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublisherAndJournalistFlows.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestPublisherAndJournalistFlows.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublisherAndJournalistFlows.test_create_publisher_grants_editor_role"><code class="docutils literal notranslate"><span class="pre">TestPublisherAndJournalistFlows.test_create_publisher_grants_editor_role()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublisherAndJournalistFlows.test_journalist_page_lists_articles"><code class="docutils literal notranslate"><span class="pre">TestPublisherAndJournalistFlows.test_journalist_page_lists_articles()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestPublisherAndJournalistFlows.test_subscribe_unsubscribe_publisher_xhr"><code class="docutils literal notranslate"><span class="pre">TestPublisherAndJournalistFlows.test_subscribe_unsubscribe_publisher_xhr()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestUserSettingsAndUploads"><code class="docutils literal notranslate"><span class="pre">TestUserSettingsAndUploads</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestUserSettingsAndUploads.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestUserSettingsAndUploads.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestUserSettingsAndUploads.test_tinymce_upload_accepts_image"><code class="docutils literal notranslate"><span class="pre">TestUserSettingsAndUploads.test_tinymce_upload_accepts_image()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestUserSettingsAndUploads.test_update_profile_updates_names"><code class="docutils literal notranslate"><span class="pre">TestUserSettingsAndUploads.test_update_profile_updates_names()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestXIntegration"><code class="docutils literal notranslate"><span class="pre">TestXIntegration</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestXIntegration.setUpTestData"><code class="docutils literal notranslate"><span class="pre">TestXIntegration.setUpTestData()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.tests.TestXIntegration.test_article_approval_posts_to_x"><code class="docutils literal notranslate"><span class="pre">TestXIntegration.test_article_approval_posts_to_x()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.urls">newsfeed.urls module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.views">newsfeed.views module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.article_detail_view"><code class="docutils literal notranslate"><span class="pre">article_detail_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.hide_comment_view"><code class="docutils literal notranslate"><span class="pre">hide_comment_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.home_view"><code class="docutils literal notranslate"><span class="pre">home_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.login_view"><code class="docutils literal notranslate"><span class="pre">login_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.logout_view"><code class="docutils literal notranslate"><span class="pre">logout_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.reader_signup_view"><code class="docutils literal notranslate"><span class="pre">reader_signup_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.search_view"><code class="docutils literal notranslate"><span class="pre">search_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.toggle_comment_vote_view"><code class="docutils literal notranslate"><span class="pre">toggle_comment_vote_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.toggle_thumb_view"><code class="docutils literal notranslate"><span class="pre">toggle_thumb_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.unhide_comment_view"><code class="docutils literal notranslate"><span class="pre">unhide_comment_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.user_settings_articles_view"><code class="docutils literal notranslate"><span class="pre">user_settings_articles_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.user_settings_jobs_view"><code class="docutils literal notranslate"><span class="pre">user_settings_jobs_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.user_settings_photo_view"><code class="docutils literal notranslate"><span class="pre">user_settings_photo_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.user_settings_profile_view"><code class="docutils literal notranslate"><span class="pre">user_settings_profile_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.user_settings_subscriptions_view"><code class="docutils literal notranslate"><span class="pre">user_settings_subscriptions_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.x_callback_view"><code class="docutils literal notranslate"><span class="pre">x_callback_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.x_connect_view"><code class="docutils literal notranslate"><span class="pre">x_connect_view()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.views.x_disconnect_view"><code class="docutils literal notranslate"><span class="pre">x_disconnect_view()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#newsfeed-management-package">newsfeed.management package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.management.commands.setup">newsfeed.management.commands.setup module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup.Command"><code class="docutils literal notranslate"><span class="pre">Command</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup.Command.add_arguments"><code class="docutils literal notranslate"><span class="pre">Command.add_arguments()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup.Command.handle"><code class="docutils literal notranslate"><span class="pre">Command.handle()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup.Command.help"><code class="docutils literal notranslate"><span class="pre">Command.help</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed.management.commands.setup_roles">newsfeed.management.commands.setup_roles module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup_roles.Command"><code class="docutils literal notranslate"><span class="pre">Command</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup_roles.Command.handle"><code class="docutils literal notranslate"><span class="pre">Command.handle()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="newsfeed.html#newsfeed.management.commands.setup_roles.Command.help"><code class="docutils literal notranslate"><span class="pre">Command.help</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="newsfeed.html#module-newsfeed">Module contents</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="newsApp documentation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="manage.html" class="btn btn-neutral float-right" title="manage module" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Dan Edwards.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
