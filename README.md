@@ -52,6 +52,38 @@ Browse: http://127.0.0.1:8000/
 
 ---
 
+## Docker (Local)
+
+Build and run with Compose:
+
+```bash
+docker-compose build
+docker-compose up
+```
+
+Browse: http://localhost:8000/
+
+### Docker setup automation
+
+The container auto-runs `python manage.py setup --non-interactive --db sqlite`
+when no SQLite DB exists. You can control this with env flags in
+`docker-compose.yml`:
+
+- `NEWSAPP_RUN_SETUP=1` — force setup on start
+- `NEWSAPP_SKIP_SETUP=1` — skip auto-setup
+
+### Admin + X API (Docker)
+
+Provide these env vars to seed an admin and/or X API during setup:
+
+- `NEWSAPP_CREATE_ADMIN=1`
+- `NEWSAPP_ADMIN_USERNAME`, `NEWSAPP_ADMIN_EMAIL`, `NEWSAPP_ADMIN_PASSWORD`
+- `NEWSAPP_ENABLE_X_API=1`
+- `NEWSAPP_X_CLIENT_ID`, `NEWSAPP_X_CLIENT_SECRET`, `NEWSAPP_X_REDIRECT_URI`
+- `NEWSAPP_X_POST_ON_APPROVAL` (`1` or `0`)
+
+---
+
 ## One-Command Setup
 
 `python manage.py setup` bootstraps the app end-to-end:
