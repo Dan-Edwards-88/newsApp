@@ -102,9 +102,21 @@ class Publisher(models.Model):
     )
 
     def __str__(self):
+        """Return the publisher name for display.
+
+        :returns: Publisher name.
+        :rtype: str
+        """
         return self.name
 
     def save(self, *args, **kwargs):
+        """Generate a unique slug from ``name`` on first save.
+
+        :param args: Positional args passed to ``save``.
+        :param kwargs: Keyword args passed to ``save``.
+        :returns: None
+        :rtype: None
+        """
         if not self.slug:
             base = slugify(self.name)
             slug = base
@@ -141,15 +153,30 @@ class Editor(models.Model):
         unique_together = ("user", "publisher")
 
     def __str__(self):
+        """Return a human-friendly display name.
+
+        :returns: Editor display name.
+        :rtype: str
+        """
         return self.display_name
 
     @property
     def display_name(self) -> str:
+        """Return full name if available, else username.
+
+        :returns: Display name string.
+        :rtype: str
+        """
         full = getattr(self.user, "get_full_name", lambda: "")() or ""
         return full.strip() or getattr(self.user, "username", str(self.user))
 
     @property
     def email(self) -> str:
+        """Return the editor's email address.
+
+        :returns: Email address.
+        :rtype: str
+        """
         return getattr(self.user, "email", "")
 
 
@@ -177,6 +204,11 @@ class Journalist(models.Model):
     slug = models.SlugField(max_length=120, unique=True, blank=True)
 
     def __str__(self):
+        """Return the public display name.
+
+        :returns: Public name for display.
+        :rtype: str
+        """
         return self.public_name
 
     @property
@@ -203,6 +235,11 @@ class Journalist(models.Model):
         return f"Journalist {self.pk or ''}".strip()
 
     def _slug_source(self) -> str:
+        """Return the best available name source for slugging.
+
+        :returns: Name source string.
+        :rtype: str
+        """
         display = (self.display_name or "").strip()
         if display:
             return display
@@ -219,6 +256,13 @@ class Journalist(models.Model):
         return "journalist"
 
     def save(self, *args, **kwargs):
+        """Generate a unique slug on first save.
+
+        :param args: Positional args passed to ``save``.
+        :param kwargs: Keyword args passed to ``save``.
+        :returns: None
+        :rtype: None
+        """
         if not self.slug:
             base = slugify(self._slug_source()) or "journalist"
             slug = base
@@ -258,6 +302,11 @@ class Reader(models.Model):
 
     @property
     def name(self):
+        """Return the best available display name for the reader.
+
+        :returns: Display name string.
+        :rtype: str
+        """
         user = getattr(self, "user", None)
         if user:
             full = getattr(user, "get_full_name", lambda: "")() or ""
@@ -270,10 +319,20 @@ class Reader(models.Model):
         return f"Reader {self.pk or ''}".strip()
 
     def __str__(self):
+        """Return the reader display name.
+
+        :returns: Reader name.
+        :rtype: str
+        """
         return self.name
 
     @property
     def email(self) -> str:
+        """Return the reader's email address.
+
+        :returns: Email address.
+        :rtype: str
+        """
         return getattr(self.user, "email", "")
 
 
@@ -330,6 +389,11 @@ class PublisherJournalistApplication(models.Model):
         verbose_name_plural = "Publisher Journalist Applications"
 
     def __str__(self):
+        """Return a compact string showing applicant, publisher, and status.
+
+        :returns: Summary string.
+        :rtype: str
+        """
         try:
             u = getattr(self.journalist, "user", None)
             uname = getattr(u, "get_username", lambda: str(u))()
@@ -339,9 +403,19 @@ class PublisherJournalistApplication(models.Model):
 
     @property
     def awaiting_acceptance(self):
+        """Return True if approved but still awaiting invite acceptance.
+
+        :returns: True when awaiting acceptance.
+        :rtype: bool
+        """
         return self.status == self.Status.APPROVED_AWAITING_ACCEPT
 
     def mark_withdrawn(self):
+        """Withdraw a pending application and set decision timestamp.
+
+        :returns: None
+        :rtype: None
+        """
         if self.status == self.Status.PENDING:
             self.status = self.Status.WITHDRAWN
             from django.utils import timezone
@@ -395,6 +469,11 @@ class Article(models.Model):
     )
 
     def __str__(self):
+        """Return the article title for display.
+
+        :returns: Article title.
+        :rtype: str
+        """
         return self.title
 
     def save(self, *args, **kwargs):
@@ -506,6 +585,11 @@ class Newsletter(models.Model):
     articles = models.ManyToManyField(Article)
 
     def __str__(self):
+        """Return the newsletter title for display.
+
+        :returns: Newsletter title.
+        :rtype: str
+        """
         return self.title
 
     class Meta:
@@ -634,9 +718,21 @@ class PublisherInvite(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
+        """Return a readable invite summary.
+
+        :returns: Invite summary string.
+        :rtype: str
+        """
         return f"Invite {self.invited_user} -> {self.publisher} ({self.role_type}/{self.status})"
 
     def mark_status(self, new_status):
+        """Update status and set the appropriate timestamp.
+
+        :param new_status: New status value.
+        :type new_status: str
+        :returns: None
+        :rtype: None
+        """
         from django.utils import timezone as _tz
 
         if new_status not in {
@@ -660,6 +756,11 @@ class PublisherInvite(models.Model):
         self.save(update_fields=["status", "decided_at", "canceled_at"])
 
     def queue_email(self):  # placeholder for future async/email integration
+        """Send the invite email immediately using the current backend.
+
+        :returns: None
+        :rtype: None
+        """
         # For now, send immediately via Django's email backend (console).
         try:
             from .email_utils import send_invite_email
@@ -710,16 +811,33 @@ class PublisherJournalistMembership(models.Model):
         ordering = ["-started_at"]
 
     def __str__(self):
+        """Return a concise membership state string.
+
+        :returns: Membership summary string.
+        :rtype: str
+        """
         state = "active" if self.is_active else "ended"
         return f"{self.user} @ {self.publisher} ({state})"
 
     def deactivate(self):
+        """Deactivate the membership and set ``ended_at``.
+
+        :returns: None
+        :rtype: None
+        """
         if self.is_active:
             self.is_active = False
             self.ended_at = timezone.now()
             self.save(update_fields=["is_active", "ended_at", "updated_at"])
 
     def activate(self, source=None):
+        """Activate the membership and optionally set ``source``.
+
+        :param source: Optional membership source.
+        :type source: str | None
+        :returns: None
+        :rtype: None
+        """
         self.is_active = True
         self.ended_at = None
         if source:
