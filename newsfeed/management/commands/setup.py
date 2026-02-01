@@ -2,17 +2,20 @@
 
 Writes a .env file with DB configuration (SQLite or MySQL), generates a
 SECRET_KEY if missing, can write production security flags, and can optionally
-create an admin. After writing .env, it runs makemigrations/migrate and seeds
-roles/permissions by spawning manage.py in a new process so the new env loads.
+create an admin. After writing .env, it runs ``makemigrations``/``migrate`` and
+seeds roles/permissions by spawning ``manage.py`` in a new process so the new
+env loads.
 
-Examples:
-  - python manage.py bootstrap --non-interactive
-  - python manage.py bootstrap --db mysql --db-host 127.0.0.1 --db-port 3306 \
-      --db-name newsdb --db-user root --db-password secret --non-interactive
-  - python manage.py bootstrap --create-admin --admin-username admin \
-      --admin-email admin@example.com --admin-password Pass123 --non-interactive
-  - python manage.py bootstrap --prod --allowed-hosts example.com,www.example.com \
-      --csrf-trusted-origins https://example.com,https://www.example.com --site-url https://example.com
+Examples::
+
+    python manage.py bootstrap --non-interactive
+    python manage.py bootstrap --db mysql --db-host 127.0.0.1 --db-port 3306 \
+        --db-name newsdb --db-user root --db-password secret --non-interactive
+    python manage.py bootstrap --create-admin --admin-username admin \
+        --admin-email admin@example.com --admin-password Pass123 --non-interactive
+    python manage.py bootstrap --prod --allowed-hosts example.com,www.example.com \
+        --csrf-trusted-origins https://example.com,https://www.example.com \
+        --site-url https://example.com
 """
 
 from __future__ import annotations
@@ -31,6 +34,13 @@ from django.contrib.auth import get_user_model
 
 # --- .env helpers ---
 def _read_env(path: Path) -> Dict[str, str]:
+    """Read a .env file into a key/value mapping.
+
+    :param path: Path to the .env file.
+    :type path: Path
+    :return: Parsed environment variables.
+    :rtype: dict[str, str]
+    """
     data: Dict[str, str] = {}
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -43,6 +53,15 @@ def _read_env(path: Path) -> Dict[str, str]:
 
 
 def _write_env(path: Path, mapping: Dict[str, str]) -> None:
+    """Write a mapping of env values to a .env file.
+
+    :param path: Path to the .env file.
+    :type path: Path
+    :param mapping: Key/value pairs to write (overrides existing keys).
+    :type mapping: dict[str, str]
+    :return: None
+    :rtype: None
+    """
     existing = _read_env(path)
     existing.update({k: v for k, v in mapping.items() if v is not None})
     tmp = path.with_suffix(".tmp")
@@ -53,6 +72,17 @@ def _write_env(path: Path, mapping: Dict[str, str]) -> None:
 
 
 def _prompt(msg: str, default: Optional[str] = None, secret: bool = False) -> str:
+    """Prompt for a value with optional default and secret input.
+
+    :param msg: Prompt label.
+    :type msg: str
+    :param default: Default value if the user submits empty input.
+    :type default: str | None
+    :param secret: Whether to hide input while typing.
+    :type secret: bool
+    :return: The entered (or defaulted) value.
+    :rtype: str
+    """
     label = f"{msg}{f' [{default}]' if default else ''}: "
     if secret:
         val = getpass.getpass(label)
@@ -62,6 +92,13 @@ def _prompt(msg: str, default: Optional[str] = None, secret: bool = False) -> st
 
 
 def _csv(s: str) -> str:
+    """Normalize a comma-separated list by trimming items.
+
+    :param s: Raw comma-separated string.
+    :type s: str
+    :return: Normalized comma-separated string.
+    :rtype: str
+    """
     parts = [p.strip() for p in s.split(",") if p.strip()]
     return ",".join(parts)
 
@@ -71,8 +108,19 @@ def _create_mysql_db_if_needed(
 ) -> bool:
     """Create the MySQL database if it doesn't exist.
 
-    Returns True if database was created, False if it already existed.
-    Raises RuntimeError if connection fails.
+    :param host: Database host.
+    :type host: str
+    :param port: Database port.
+    :type port: str
+    :param name: Database name.
+    :type name: str
+    :param user: Database user.
+    :type user: str
+    :param password: Database password.
+    :type password: str
+    :return: ``True`` if created; ``False`` if it already existed.
+    :rtype: bool
+    :raises RuntimeError: If a connection failure occurs.
     """
     try:
         try:
@@ -130,6 +178,22 @@ def _create_mysql_db_if_needed(
 
 
 def _test_mysql(host: str, port: str, name: str, user: str, password: str) -> None:
+    """Test a MySQL/MariaDB connection.
+
+    :param host: Database host.
+    :type host: str
+    :param port: Database port.
+    :type port: str
+    :param name: Database name.
+    :type name: str
+    :param user: Database user.
+    :type user: str
+    :param password: Database password.
+    :type password: str
+    :return: None
+    :rtype: None
+    :raises RuntimeError: If a connection failure occurs.
+    """
     try:
         try:
             import pymysql as mysql  # type: ignore
@@ -170,6 +234,18 @@ def _test_mysql(host: str, port: str, name: str, user: str, password: str) -> No
 
 
 def _run_manage(args: list[str], project_root: Path, extra_env: Optional[Dict[str, str]] = None) -> None:
+    """Run manage.py with the given arguments in a subprocess.
+
+    :param args: Arguments to pass to manage.py.
+    :type args: list[str]
+    :param project_root: Project root containing manage.py.
+    :type project_root: Path
+    :param extra_env: Extra environment variables to set.
+    :type extra_env: dict[str, str] | None
+    :return: None
+    :rtype: None
+    :raises SystemExit: When the subprocess returns a non-zero exit code.
+    """
     env = os.environ.copy()
     if extra_env:
         env.update(extra_env)

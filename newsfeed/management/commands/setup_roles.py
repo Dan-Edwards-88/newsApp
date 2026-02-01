@@ -2,9 +2,11 @@
 
 Run this after initial migration to ensure the Reader, Journalist, and
 Editor groups exist with their correct permissions. Safe to run multiple
-times - it won't duplicate anything.
+times; it won't duplicate anything.
 
-Usage: python manage.py setup_roles
+Usage::
+
+    python manage.py setup_roles
 """
 
 from django.core.management.base import BaseCommand
