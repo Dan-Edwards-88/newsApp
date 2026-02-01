@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      RUNNING_IN_DOCKER: "1"
+      # Optional controls for setup behavior
+      # NEWSAPP_RUN_SETUP: "1"
+      # NEWSAPP_SKIP_SETUP: "1"
+      # Admin creation (setup)
+      # NEWSAPP_CREATE_ADMIN: "1"
+      # NEWSAPP_ADMIN_USERNAME: "admin"
+      # NEWSAPP_ADMIN_EMAIL: "admin@example.com"
+      # NEWSAPP_ADMIN_PASSWORD: "ChangeMe123!"
+      # X API configuration (setup)
+      # NEWSAPP_ENABLE_X_API: "1"
+      # NEWSAPP_X_CLIENT_ID: "your-client-id"
+      # NEWSAPP_X_CLIENT_SECRET: "your-client-secret"
+      # NEWSAPP_X_REDIRECT_URI: "http://localhost:8000/x/callback/"
+      # NEWSAPP_X_POST_ON_APPROVAL: "1"  # or "0"
+    volumes:
+      - ./:/app
+      - newsapp_db:/app/newsApp
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+volumes:
+  newsapp_db:
