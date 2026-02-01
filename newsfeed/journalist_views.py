@@ -41,7 +41,10 @@ import uuid
 def _resample_filter() -> int:
     """Choose a Pillow resampling filter that works across versions.
 
-    Prefer LANCZOS, then ANTIALIAS, then others; last resort is 1
+    :return: Resampling constant compatible with the installed Pillow.
+    :rtype: int
+
+    Prefer LANCZOS, then ANTIALIAS, then others; last resort is ``1``
     (NEAREST).
     """
     try:
@@ -69,8 +72,15 @@ RESAMPLE_FILTER: int = _resample_filter()
 def journalist_view(request, slug):
     """Public page for a journalist with optional search query.
 
-    Lists approved articles by this journalist and shows follow
-    state and follower count for the current user.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Journalist slug.
+    :type slug: str
+    :return: Rendered articles list view.
+    :rtype: HttpResponse
+
+    Lists approved articles by this journalist and shows follow state
+    and follower count for the current user.
     """
     journalist = Journalist.objects.filter(slug=slug).first()
     if not journalist:
@@ -113,10 +123,15 @@ def journalist_view(request, slug):
 def _relinquish_journalist_for_publisher(user, publisher_id: int) -> str:
     """Relinquish posting rights for a specific publisher.
 
-    - Cancel any accepted journalist invite for this user/publisher
-    - Withdraw any approved/awaiting application for this user/pub
-    - Deactivate any active membership for this user/publisher
-    Returns the publisher display name for messaging.
+    :param user: User instance to update.
+    :type user: Any
+    :param publisher_id: Publisher primary key.
+    :type publisher_id: int
+    :return: Publisher display name for messaging.
+    :rtype: str
+
+    Cancels accepted invites, withdraws approved/awaiting applications,
+    and deactivates active memberships for this user/publisher.
     """
     pub_name = None
     # Cancel accepted invite (if any)
@@ -172,6 +187,13 @@ def _relinquish_journalist_for_publisher(user, publisher_id: int) -> str:
 @login_required
 def apply_to_publisher_view(request, slug: str):
     """Apply to a publisher's journalist program.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered application form or redirect response.
+    :rtype: HttpResponse
 
     Blocks if the user already has rights via membership or has an
     application that is pending/approved. On POST, creates the
@@ -295,6 +317,13 @@ def apply_to_publisher_view(request, slug: str):
 def relinquish_journalist_role_view(request, invite_id: int):
     """Relinquish a journalist role granted by an accepted invite.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param invite_id: Invite primary key.
+    :type invite_id: int
+    :return: Redirect response to user settings.
+    :rtype: HttpResponse
+
     Finds the accepted invite for this user, determines the publisher,
     then runs the common relinquish workflow.
     """
@@ -326,6 +355,13 @@ def relinquish_journalist_role_view(request, invite_id: int):
 def relinquish_journalist_permission_view(request, publisher_id: int):
     """Relinquish posting permission for a publisher.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param publisher_id: Publisher primary key.
+    :type publisher_id: int
+    :return: Redirect response to user settings.
+    :rtype: HttpResponse
+
     Uses the common relinquish workflow and redirects with a message.
     """
     pub_name = _relinquish_journalist_for_publisher(request.user, publisher_id)
@@ -340,8 +376,13 @@ def relinquish_journalist_permission_view(request, publisher_id: int):
 def tinymce_image_upload_view(request):
     """TinyMCE image upload endpoint.
 
-    Accepts POST with a file under 'file'. Requires auth. Stores the
-    file and returns { location: url }.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: JSON response with upload location or error.
+    :rtype: JsonResponse
+
+    Accepts POST with a file under ``file``. Requires auth. Stores the
+    file and returns ``{ location: url }``.
     """
     if request.method != "POST":
         return JsonResponse({"error": "Only POST is allowed."}, status=405)
@@ -373,6 +414,13 @@ def tinymce_image_upload_view(request):
 @login_required
 def add_article_view(request, slug: str):
     """Create a new article for a publisher or independently.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug or ``independent``.
+    :type slug: str
+    :return: Rendered article form or redirect response.
+    :rtype: HttpResponse
 
     Posting rights come only from active memberships. Editors do not
     imply posting rights. Handles optional main image crop/resize.
@@ -544,14 +592,18 @@ def add_article_view(request, slug: str):
 def edit_article_view(request, pk: int):
     """Allow a journalist to edit their own article.
 
-    Rules:
-    - Only the author (request.user linked to article.author.user)
-      may edit.
-    - Publisher cannot be changed via this form.
-    - If the article belongs to a publisher that requires review by
-      default, any edit sets approved=False, requires_review=True, and
-      clears approved_by for re-approval.
-    - Independent articles remain approved immediately.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param pk: Article primary key.
+    :type pk: int
+    :return: Rendered edit form or redirect response.
+    :rtype: HttpResponse
+
+    Only the author may edit. The publisher cannot be changed via this
+    form. For publisher-owned articles that require review by default,
+    edits reset approval (``approved=False`` and ``requires_review=True``)
+    and clear ``approved_by`` for re-approval. Independent articles
+    remain approved immediately.
     """
     article = get_object_or_404(
         Article.objects.select_related("author", "author__user", "publisher"),
@@ -658,8 +710,15 @@ def edit_article_view(request, pk: int):
 def delete_article_view(request, pk: int):
     """Delete an article the current user owns.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param pk: Article primary key.
+    :type pk: int
+    :return: Redirect response to user articles.
+    :rtype: HttpResponse
+
     Editors should use the editor route separately. Only the
-    article's author (journalist_profile.user) can delete here.
+    article's author (``journalist_profile.user``) can delete here.
     """
     article = get_object_or_404(Article, pk=pk)
     jp = getattr(request.user, "journalist_profile", None)
@@ -675,9 +734,15 @@ def delete_article_view(request, pk: int):
 def subscribe_journalist_view(request, slug):
     """Follow a journalist with the current user's Reader profile.
 
-    Creates a minimal Reader profile first if the user doesn't have
-    one yet. Returns JSON for XHR; otherwise redirects with a
-    message.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Journalist slug.
+    :type slug: str
+    :return: JSON for XHR or redirect response.
+    :rtype: HttpResponse
+
+    Creates a minimal Reader profile first if the user doesn't have one
+    yet.
     """
     journalist = get_object_or_404(Journalist, slug=slug)
     reader = getattr(request.user, "reader_profile", None)
@@ -697,7 +762,12 @@ def subscribe_journalist_view(request, slug):
 def unsubscribe_journalist_view(request, slug):
     """Unfollow a journalist for the current user's Reader profile.
 
-    Returns JSON for XHR; otherwise redirects with a message.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Journalist slug.
+    :type slug: str
+    :return: JSON for XHR or redirect response.
+    :rtype: HttpResponse
     """
     journalist = get_object_or_404(Journalist, slug=slug)
     reader = getattr(request.user, "reader_profile", None)
