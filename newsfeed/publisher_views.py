@@ -72,8 +72,13 @@ def _x_oauth_enabled() -> bool:
 def create_publisher_view(request: HttpRequest) -> HttpResponse:
     """Create a Publisher and grant the creator admin editor rights.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered create form or redirect to dashboard.
+    :rtype: HttpResponse
+
     If the user already has an editor role for the new publisher,
-    promote to `is_publisher_admin=True`; otherwise create a new
+    promote to ``is_publisher_admin=True``; otherwise create a new
     Editor role.
     """
     # Pylance sometimes treats request.user as AnonymousUser; using a
@@ -117,9 +122,15 @@ def create_publisher_view(request: HttpRequest) -> HttpResponse:
 def publisher_view(request: HttpRequest, slug: str) -> HttpResponse:
     """Public homepage: hero/featured/stream sections.
 
-    Also computes whether the current user is a contributor
-    (editor or active journalist membership) and subscription
-    state/counters.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered publisher homepage.
+    :rtype: HttpResponse
+
+    Also computes whether the current user is a contributor (editor or
+    active journalist membership) and subscription state/counters.
     """
     publisher = Publisher.objects.filter(slug=slug).first()
     if not publisher:
@@ -205,9 +216,15 @@ def publisher_view(request: HttpRequest, slug: str) -> HttpResponse:
 def subscribe_publisher_view(request: HttpRequest, slug: str) -> HttpResponse:
     """Subscribe the current user (Reader) to a publisher.
 
-    Creates a minimal Reader profile first if the user doesn't have
-    one yet. Returns JSON for XHR; otherwise flashes a message and
-    redirects.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: JSON for XHR or redirect response.
+    :rtype: HttpResponse
+
+    Creates a minimal Reader profile first if the user doesn't have one
+    yet. Returns JSON for XHR; otherwise flashes a message and redirects.
     """
     publisher = get_object_or_404(Publisher, slug=slug)
     # Local alias to appease static analyzers about AnonymousUser
@@ -234,8 +251,12 @@ def unsubscribe_publisher_view(
 ) -> HttpResponse:
     """Unsubscribe the current user (Reader) from a publisher.
 
-    Returns JSON for XHR; otherwise flashes a message and
-    redirects.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: JSON for XHR or redirect response.
+    :rtype: HttpResponse
     """
     publisher = get_object_or_404(Publisher, slug=slug)
     reader = getattr(request.user, "reader_profile", None)
@@ -255,12 +276,18 @@ def unsubscribe_publisher_view(
 def _dashboard_common(
     request: HttpRequest, slug: str
 ) -> Tuple[Publisher, Any, Any, bool, bool, Optional[HttpResponse]]:
-    """Fetch publisher and evaluate the current user's editor role for it.
+    """Fetch publisher and evaluate the current user's editor role.
 
-    Returns a tuple:
-    (publisher, roles_qs, role_for_pub, has_role, has_admin, denied)
-    If access is denied, `denied` holds an HttpResponseForbidden to
-    return.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Tuple of (publisher, roles_qs, role_for_pub, has_role,
+        has_admin, denied).
+    :rtype: tuple
+
+    If access is denied, ``denied`` holds an ``HttpResponseForbidden``
+    instance to return.
     """
     publisher = get_object_or_404(Publisher, slug=slug)
     roles = getattr(request.user, "editor_roles", None)
@@ -291,6 +318,13 @@ def publisher_dashboard_overview_view(
     request: HttpRequest, slug: str
 ) -> HttpResponse:
     """Overview section: basic settings and admin transfer.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered dashboard section or redirect.
+    :rtype: HttpResponse
 
     Non-admin editors are redirected to the Articles section for a
     narrower view.
@@ -541,7 +575,15 @@ def publisher_x_disconnect_view(
 def publisher_dashboard_editors_view(
     request: HttpRequest, slug: str
 ) -> HttpResponse:
-    """Manage editors: invite, cancel invites, and remove non-admins."""
+    """Manage editors: invite, cancel invites, and remove non-admins.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered dashboard section or redirect.
+    :rtype: HttpResponse
+    """
     publisher, roles, role_for_pub, has_role, has_admin, denied = (
         _dashboard_common(request, slug)
     )
@@ -691,8 +733,15 @@ def publisher_dashboard_journalists_view(
 ) -> HttpResponse:
     """Manage journalists: decide on applications and invites.
 
-    Admins can approve or reject applications. Both admins and
-    editors can invite.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered dashboard section or redirect.
+    :rtype: HttpResponse
+
+    Admins can approve or reject applications. Both admins and editors
+    can invite.
     """
     publisher, roles, role_for_pub, has_role, has_admin, denied = (
         _dashboard_common(request, slug)
@@ -993,7 +1042,15 @@ def publisher_dashboard_journalists_view(
 def publisher_dashboard_articles_view(
     request: HttpRequest, slug: str
 ) -> HttpResponse:
-    """Articles section: approve pending and list recent articles."""
+    """Articles section: approve pending and list recent articles.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered dashboard section or redirect.
+    :rtype: HttpResponse
+    """
     publisher, roles, role_for_pub, has_role, has_admin, denied = (
         _dashboard_common(request, slug)
     )
@@ -1053,7 +1110,15 @@ def publisher_dashboard_articles_view(
 def publisher_dashboard_readers_view(
     request: HttpRequest, slug: str
 ) -> HttpResponse:
-    """Readers section: show subscribers for this publisher."""
+    """Readers section: show subscribers for this publisher.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param slug: Publisher slug.
+    :type slug: str
+    :return: Rendered dashboard section or redirect.
+    :rtype: HttpResponse
+    """
     publisher, roles, role_for_pub, has_role, has_admin, denied = (
         _dashboard_common(request, slug)
     )
