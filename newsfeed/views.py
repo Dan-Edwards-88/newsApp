@@ -1,13 +1,10 @@
 """Public-facing views for the newsfeed app.
 
 These views cover authentication, user settings, article listing/detail,
-and lightweight JSON endpoints for thumbs and comment votes.
-
-Notes on conventions used here:
-- Keep queries lean with select_related where useful.
-- Use messages + reverse(); avoid hardcoded URLs.
-- Avoid touching Article.updated_date unless content changes (model
-    enforces).
+and lightweight JSON endpoints for thumbs and comment votes. Conventions
+used here include keeping queries lean with ``select_related()``, using
+messages with ``reverse()`` instead of hardcoded URLs, and avoiding
+manual changes to ``Article.updated_date`` unless content changes.
 """
 
 from __future__ import annotations
@@ -78,8 +75,15 @@ COMMENT_GREY_THRESHOLD: int = 3
 def _can_moderate_comments(user, article) -> bool:
     """Check if user can moderate comments on an article.
 
+    :param user: User instance to evaluate.
+    :type user: Any
+    :param article: Article instance.
+    :type article: Article
+    :return: ``True`` if moderation is allowed.
+    :rtype: bool
+
     Returns True if user is a superuser, or if they are an editor for the
-    article's publisher with the can_moderate_comment permission.
+    article's publisher with the ``can_moderate_comment`` permission.
     """
     if getattr(user, "is_superuser", False):
         return True
@@ -101,6 +105,9 @@ def _can_moderate_comments(user, article) -> bool:
 
 def _resample_filter() -> int:
     """Pick the best available Pillow resampling filter.
+
+    :return: Resampling constant compatible with the installed Pillow.
+    :rtype: int
 
     Pillow changed constants across versions; try LANCZOS first, then
     fall back.
@@ -148,7 +155,10 @@ def _x_oauth_enabled() -> bool:
 def _ensure_reader_profile(user) -> Optional[Reader]:
     """Ensure the authenticated user has a Reader profile.
 
-    Returns the profile instance, or None if the user is anonymous.
+    :param user: User instance to verify.
+    :type user: Any
+    :return: Reader profile instance, or ``None`` if anonymous.
+    :rtype: Optional[Reader]
     """
     if not getattr(user, "is_authenticated", False):
         return None
@@ -162,8 +172,13 @@ def _ensure_reader_profile(user) -> Optional[Reader]:
 def login_view(request: HttpRequest) -> HttpResponse:
     """Log the user in using email + password.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered login form or redirect response.
+    :rtype: HttpResponse
+
     The form captures an email; we resolve the corresponding username
-    and pass that to Django's authenticate().
+    and pass that to Django's ``authenticate()``.
     """
     if request.user.is_authenticated:
         return HttpResponseRedirect(reverse("newsfeed:home"))
@@ -200,7 +215,13 @@ def login_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def logout_view(request: HttpRequest) -> HttpResponse:
-    """Log the current user out and redirect to the home page."""
+    """Log the current user out and redirect to the home page.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Redirect response to home.
+    :rtype: HttpResponse
+    """
     logout(request)
     messages.info(request, "You have been signed out.")
     return HttpResponseRedirect(reverse("newsfeed:home"))
@@ -208,6 +229,11 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 def reader_signup_view(request: HttpRequest) -> HttpResponse:
     """Register a new Reader account and log them in.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered signup form or redirect response.
+    :rtype: HttpResponse
 
     Creates a Django user + Reader profile from name/email/password, then
     signs the user in and redirects to the home page.
@@ -261,10 +287,15 @@ def reader_signup_view(request: HttpRequest) -> HttpResponse:
 def user_settings_profile_view(request: HttpRequest) -> HttpResponse:
     """Edit profile details and reader avatar in one place.
 
-    Three sub-forms are supported via a hidden 'form' field:
-    - profile: first/last name and email
-    - reader: avatar upload + optional crop
-    - password: change password
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered settings form or redirect response.
+    :rtype: HttpResponse
+
+    Three sub-forms are supported via a hidden ``form`` field:
+    - ``profile``: first/last name and email
+    - ``reader``: avatar upload + optional crop
+    - ``password``: change password
     """
     user: Any = request.user
     reader = getattr(user, "reader_profile", None)
@@ -601,6 +632,11 @@ def x_disconnect_view(request: HttpRequest) -> HttpResponse:
 def user_settings_articles_view(request: HttpRequest) -> HttpResponse:
     """Show the current user's articles, grouped by publisher.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered articles settings page.
+    :rtype: HttpResponse
+
     Independent posts are grouped under the "Independent" label and
     shown last.
     """
@@ -645,8 +681,12 @@ def user_settings_articles_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def user_settings_subscriptions_view(request: HttpRequest) -> HttpResponse:
-    """List and manage the user's subscriptions to publishers and
-    journalists.
+    """List and manage the user's subscriptions to publishers and journalists.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered subscriptions settings page or redirect.
+    :rtype: HttpResponse
 
     Supports bulk unsubscribe via a POST action.
     """
@@ -691,14 +731,19 @@ def user_settings_subscriptions_view(request: HttpRequest) -> HttpResponse:
 def user_settings_jobs_view(request: HttpRequest) -> HttpResponse:
     """Show per-publisher roles and outstanding items.
 
-    Editor roles are grouped by publisher.
-    Journalist association is derived in this order: active memberships
-    (authoritative), accepted invites, approved applications, and
-    finally authored-article hints (non-relinquishable).
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered jobs/settings page.
+    :rtype: HttpResponse
+
+    Editor roles are grouped by publisher. Journalist association is
+    derived in this order: active memberships (authoritative), accepted
+    invites, approved applications, and finally authored-article hints
+    (non-relinquishable).
 
     POST actions:
-    - accept_invite: Accept a pending invite (editor or journalist)
-    - decline_invite: Decline a pending invite (editor or journalist)
+    - ``accept_invite``: accept a pending invite (editor or journalist)
+    - ``decline_invite``: decline a pending invite (editor or journalist)
     """
     user: Any = request.user
 
@@ -918,7 +963,13 @@ def user_settings_jobs_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def user_settings_photo_view(request: HttpRequest) -> HttpResponse:
-    """Standalone page to upload and crop the user's avatar image."""
+    """Standalone page to upload and crop the user's avatar image.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered avatar page or redirect response.
+    :rtype: HttpResponse
+    """
     user = request.user
     reader = getattr(user, "reader_profile", None)
     if not reader:
@@ -998,7 +1049,13 @@ def user_settings_photo_view(request: HttpRequest) -> HttpResponse:
 
 
 def home_view(request: HttpRequest) -> HttpResponse:
-    """Home page with latest approved articles and optional search query."""
+    """Home page with latest approved articles and optional search query.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered articles list view.
+    :rtype: HttpResponse
+    """
     q = request.GET.get("q", "")
     articles = Article.objects.filter(approved=True)
     if q:
@@ -1021,12 +1078,25 @@ def home_view(request: HttpRequest) -> HttpResponse:
 
 
 def search_view(request: HttpRequest) -> HttpResponse:
-    """Search endpoint alias that reuses the home list view."""
+    """Search endpoint alias that reuses the home list view.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: Rendered articles list view.
+    :rtype: HttpResponse
+    """
     return home_view(request)
 
 
 def article_detail_view(request: HttpRequest, pk: int) -> HttpResponse:
     """Show article detail with comments, votes, and thumbs state.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param pk: Article primary key.
+    :type pk: int
+    :return: Rendered article detail view or redirect.
+    :rtype: HttpResponse
 
     Builds a flat comment list, derives a one-level child map, and
     annotates each comment with vote counts and UI flags. Also returns
@@ -1187,6 +1257,15 @@ def toggle_thumb_view(
 ) -> JsonResponse:
     """Toggle a thumbs up/down on an article for the current reader.
 
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param article_id: Article primary key.
+    :type article_id: int
+    :param direction: Vote direction, ``up`` or ``down``.
+    :type direction: str
+    :return: JSON response with counts and state.
+    :rtype: JsonResponse
+
     Returns JSON with counts, current state (up/down/None), and flags for
     whether the action changed or removed a previous vote.
     """
@@ -1233,7 +1312,17 @@ def toggle_thumb_view(
 def toggle_comment_vote_view(
     request: HttpRequest, comment_id: int, direction: str
 ) -> JsonResponse:
-    """Toggle up/down vote for a comment and return counts/state as JSON."""
+    """Toggle up/down vote for a comment and return counts/state as JSON.
+
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param comment_id: Comment primary key.
+    :type comment_id: int
+    :param direction: Vote direction, ``up`` or ``down``.
+    :type direction: str
+    :return: JSON response with counts and state.
+    :rtype: JsonResponse
+    """
     _ensure_reader_profile(request.user)
     if not hasattr(request.user, "reader_profile"):
         return JsonResponse({"error": "reader_profile_required"}, status=403)
@@ -1273,8 +1362,16 @@ def toggle_comment_vote_view(
 def hide_comment_view(request: HttpRequest, comment_id: int) -> JsonResponse:
     """Mark a comment as removed (moderation hide).
 
-    Requires the user to be a superuser OR have the can_moderate_comment perm
-    AND be an editor for the comment's article publisher.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param comment_id: Comment primary key.
+    :type comment_id: int
+    :return: JSON response indicating moderation state.
+    :rtype: JsonResponse
+
+    Requires the user to be a superuser OR have the
+    ``can_moderate_comment`` permission AND be an editor for the
+    comment's article publisher.
     """
     comment = get_object_or_404(Comments.objects.select_related("article", "article__publisher"), pk=comment_id)
     pub = getattr(comment.article, "publisher", None)
@@ -1303,7 +1400,14 @@ def hide_comment_view(request: HttpRequest, comment_id: int) -> JsonResponse:
 def unhide_comment_view(request: HttpRequest, comment_id: int) -> JsonResponse:
     """Clear moderation hide flag on a comment.
 
-    Same permission model as hide_comment_view.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param comment_id: Comment primary key.
+    :type comment_id: int
+    :return: JSON response indicating moderation state.
+    :rtype: JsonResponse
+
+    Same permission model as ``hide_comment_view``.
     """
     comment = get_object_or_404(Comments.objects.select_related("article", "article__publisher"), pk=comment_id)
     pub = getattr(comment.article, "publisher", None)
