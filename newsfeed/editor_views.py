@@ -1,11 +1,9 @@
 """Editor-facing views: approve, edit-as-editor, and relinquish role.
 
 These views are scoped to the editor's publishers and follow common
-patterns in this project:
-- Keep logic per-publisher and validate the current editor role.
-- Return to named routes using reverse(); add user messages.
-- Avoid unnecessary updates to Article.updated_date (the model takes
-    care of this via its custom save() implementation).
+project conventions: keep logic per-publisher, validate editor role, use
+``reverse()`` with messages, and avoid unnecessary updates to
+``Article.updated_date`` (handled by the model's ``save()``).
 """
 
 from typing import Any, List
@@ -27,10 +25,12 @@ from .forms import EditorArticleForm
 
 
 def _user_editor_publishers(user: Any) -> List[int]:
-    """Return a list of publisher IDs the user is an editor for.
+    """Return publisher IDs where the user is an editor.
 
-    Uses the related name `editor_roles` on the User model to gather
-    publisher associations. Returns an empty list for non-editors.
+    :param user: User instance to inspect.
+    :type user: Any
+    :return: List of publisher IDs. Empty when the user has no editor roles.
+    :rtype: list[int]
     """
     roles = getattr(user, "editor_roles", None)
     if roles is None:
@@ -43,12 +43,17 @@ def _user_editor_publishers(user: Any) -> List[int]:
 def approve_article_view(request: HttpRequest, article_id: int) -> HttpResponse:
     """Approve a pending article within the editor's publisher scope.
 
-    Authorization rules:
-    - Superusers can approve any article.
-    - Editors may only approve articles that belong to their publisher.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param article_id: Article primary key.
+    :type article_id: int
+    :return: Redirect response to the publisher dashboard or article detail.
+    :rtype: HttpResponse
 
-    On success, sets approved=True and records approved_by when a
-    matching editor role exists for the current user.
+    Superusers can approve any article. Editors can approve only
+    articles within their publisher. On success, sets ``approved=True``
+    and records ``approved_by`` when a matching editor role exists for
+    the current user.
     """
     article = get_object_or_404(
         Article.objects.select_related("publisher"), pk=article_id
@@ -89,7 +94,14 @@ def relinquish_editor_role_view(
 ) -> HttpResponse:
     """Relinquish an editor role unless it is the master admin role.
 
-    Editors with `is_publisher_admin=True` cannot relinquish directly;
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param editor_id: Editor role primary key.
+    :type editor_id: int
+    :return: Redirect response to the jobs/settings page.
+    :rtype: HttpResponse
+
+    Editors with ``is_publisher_admin=True`` cannot relinquish directly;
     they must transfer admin first.
     """
     role = get_object_or_404(Editor, pk=editor_id, user=request.user)
@@ -114,9 +126,16 @@ def relinquish_editor_role_view(
 def edit_article_as_editor_view(request: HttpRequest, pk: int) -> HttpResponse:
     """Edit an article as an editor within their publisher scope.
 
-    - Requires editor role for the article's publisher (or superuser).
-    - Keeps the article's publisher fixed; cannot be changed here.
-    - Supports an optional "approve now" toggle in the form.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param pk: Article primary key.
+    :type pk: int
+    :return: Rendered edit form or redirect response after save.
+    :rtype: HttpResponse
+
+    Requires an editor role for the article's publisher (or superuser).
+    Keeps the article's publisher fixed and supports an optional
+    "approve now" toggle in the form.
     """
     article = get_object_or_404(
         Article.objects.select_related("publisher"), pk=pk
@@ -186,10 +205,15 @@ def edit_article_as_editor_view(request: HttpRequest, pk: int) -> HttpResponse:
 def delete_article_as_editor_view(request: HttpRequest, pk: int) -> HttpResponse:
     """Delete an article within the editor's publisher scope.
 
-    Rules:
-    - Superusers may delete any article.
-    - Editors may delete only articles belonging to their publisher.
-    - Redirect back to the publisher's Articles dashboard with a message.
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :param pk: Article primary key.
+    :type pk: int
+    :return: Redirect response to the publisher's Articles dashboard.
+    :rtype: HttpResponse
+
+    Superusers may delete any article. Editors may delete only articles
+    belonging to their publisher.
     """
     article = get_object_or_404(
         Article.objects.select_related("publisher"), pk=pk
