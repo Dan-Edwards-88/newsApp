@@ -1,8 +1,8 @@
 """Public API endpoints for retrieving articles.
 
-Provides a simple REST-style interface that returns articles in JSON or XML
-format. Supports filtering by publisher, journalist, or reader subscriptions.
-Useful for external integrations or frontend JavaScript that needs article data.
+Provides a REST-style interface that returns approved articles in JSON
+or XML. Supports filtering by publisher, journalist, or reader
+subscriptions for lightweight integrations.
 """
 
 from __future__ import annotations
@@ -41,14 +41,19 @@ def _xml_response(items: List[dict]) -> HttpResponse:
 
 
 def api_articles_view(request: HttpRequest) -> HttpResponse:
-    """REST-ish endpoint for approved articles.
+    """REST-style endpoint for approved articles.
 
-    Query params:
-    - reader_id or reader_email: return articles from subscribed publishers/journalists
-    - publisher: publisher slug or id
-    - journalist: journalist slug or id
-    - limit, offset
-    - format=xml for XML output (default JSON)
+    :param request: HTTP request object.
+    :type request: HttpRequest
+    :return: JSON by default or XML when ``format=xml`` is provided.
+    :rtype: HttpResponse
+
+    Query parameters:
+    - ``reader_id`` or ``reader_email``: limit to subscriptions.
+    - ``publisher``: publisher slug or id.
+    - ``journalist``: journalist slug or id.
+    - ``limit`` and ``offset``: pagination controls.
+    - ``format=xml``: return XML instead of JSON.
     """
     qs = Article.objects.filter(approved=True).select_related("publisher", "author")
 

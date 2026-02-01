@@ -1,0 +1,770 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsfeed.management.commands.setup &mdash; newsApp 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../../_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../../index.html" class="icon icon-home">
+            newsApp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../modules.html">newsApp</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../../index.html">newsApp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">newsfeed.management.commands.setup</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for newsfeed.management.commands.setup</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Interactive project bootstrap utility for this News app.</span>
+
+<span class="sd">Writes a .env file with DB configuration (SQLite or MySQL), generates a</span>
+<span class="sd">SECRET_KEY if missing, can write production security flags, and can optionally</span>
+<span class="sd">create an admin. After writing .env, it runs ``makemigrations``/``migrate`` and</span>
+<span class="sd">seeds roles/permissions by spawning ``manage.py`` in a new process so the new</span>
+<span class="sd">env loads.</span>
+
+<span class="sd">Examples::</span>
+
+<span class="sd">    python manage.py bootstrap --non-interactive</span>
+<span class="sd">    python manage.py bootstrap --db mysql --db-host 127.0.0.1 --db-port 3306 \</span>
+<span class="sd">        --db-name newsdb --db-user root --db-password secret --non-interactive</span>
+<span class="sd">    python manage.py bootstrap --create-admin --admin-username admin \</span>
+<span class="sd">        --admin-email admin@example.com --admin-password Pass123 --non-interactive</span>
+<span class="sd">    python manage.py bootstrap --prod --allowed-hosts example.com,www.example.com \</span>
+<span class="sd">        --csrf-trusted-origins https://example.com,https://www.example.com \</span>
+<span class="sd">        --site-url https://example.com</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.management.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseCommand</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_user_model</span>
+
+
+<span class="c1"># --- .env helpers ---</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_env</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read a .env file into a key/value mapping.</span>
+
+<span class="sd">    :param path: Path to the .env file.</span>
+<span class="sd">    :type path: Path</span>
+<span class="sd">    :return: Parsed environment variables.</span>
+<span class="sd">    :rtype: dict[str, str]</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+            <span class="n">s</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">s</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;#&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;=&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">s</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_env</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Write a mapping of env values to a .env file.</span>
+
+<span class="sd">    :param path: Path to the .env file.</span>
+<span class="sd">    :type path: Path</span>
+<span class="sd">    :param mapping: Key/value pairs to write (overrides existing keys).</span>
+<span class="sd">    :type mapping: dict[str, str]</span>
+<span class="sd">    :return: None</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">existing</span> <span class="o">=</span> <span class="n">_read_env</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">existing</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">mapping</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+    <span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.tmp&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">tmp</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">existing</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">existing</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">shutil</span><span class="o">.</span><span class="n">move</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_prompt</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">secret</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Prompt for a value with optional default and secret input.</span>
+
+<span class="sd">    :param msg: Prompt label.</span>
+<span class="sd">    :type msg: str</span>
+<span class="sd">    :param default: Default value if the user submits empty input.</span>
+<span class="sd">    :type default: str | None</span>
+<span class="sd">    :param secret: Whether to hide input while typing.</span>
+<span class="sd">    :type secret: bool</span>
+<span class="sd">    :return: The entered (or defaulted) value.</span>
+<span class="sd">    :rtype: str</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">msg</span><span class="si">}{</span><span class="sa">f</span><span class="s1">&#39; [</span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s1">]&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">default</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}</span><span class="s2">: &quot;</span>
+    <span class="k">if</span> <span class="n">secret</span><span class="p">:</span>
+        <span class="n">val</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">val</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">val</span> <span class="ow">or</span> <span class="p">(</span><span class="n">default</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_csv</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Normalize a comma-separated list by trimming items.</span>
+
+<span class="sd">    :param s: Raw comma-separated string.</span>
+<span class="sd">    :type s: str</span>
+<span class="sd">    :return: Normalized comma-separated string.</span>
+<span class="sd">    :rtype: str</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="s2">&quot;,&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_create_mysql_db_if_needed</span><span class="p">(</span>
+    <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the MySQL database if it doesn&#39;t exist.</span>
+
+<span class="sd">    :param host: Database host.</span>
+<span class="sd">    :type host: str</span>
+<span class="sd">    :param port: Database port.</span>
+<span class="sd">    :type port: str</span>
+<span class="sd">    :param name: Database name.</span>
+<span class="sd">    :type name: str</span>
+<span class="sd">    :param user: Database user.</span>
+<span class="sd">    :type user: str</span>
+<span class="sd">    :param password: Database password.</span>
+<span class="sd">    :type password: str</span>
+<span class="sd">    :return: ``True`` if created; ``False`` if it already existed.</span>
+<span class="sd">    :rtype: bool</span>
+<span class="sd">    :raises RuntimeError: If a connection failure occurs.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">pymysql</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mysql</span>  <span class="c1"># type: ignore</span>
+
+            <span class="c1"># Connect without specifying a database</span>
+            <span class="n">conn</span> <span class="o">=</span> <span class="n">mysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="n">host</span><span class="o">=</span><span class="n">host</span><span class="p">,</span>
+                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">port</span><span class="p">),</span>
+                <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">passwd</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                <span class="n">connect_timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+            <span class="c1"># Check if database exists</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SHOW DATABASES LIKE </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,))</span>
+            <span class="n">exists</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">exists</span><span class="p">:</span>
+                <span class="c1"># Create the database with utf8mb4 charset</span>
+                <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;CREATE DATABASE `</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">` &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci&quot;</span>
+                <span class="p">)</span>
+                <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">return</span> <span class="ow">not</span> <span class="n">exists</span>
+        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">MySQLdb</span>  <span class="c1"># type: ignore</span>
+
+            <span class="c1"># Connect without specifying a database</span>
+            <span class="n">conn</span> <span class="o">=</span> <span class="n">MySQLdb</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="n">host</span><span class="o">=</span><span class="n">host</span><span class="p">,</span>
+                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">port</span><span class="p">),</span>
+                <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">passwd</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                <span class="n">connect_timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+            <span class="c1"># Check if database exists</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SHOW DATABASES LIKE </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,))</span>
+            <span class="n">exists</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">exists</span><span class="p">:</span>
+                <span class="c1"># Create the database with utf8mb4 charset</span>
+                <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;CREATE DATABASE `</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">` &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci&quot;</span>
+                <span class="p">)</span>
+                <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">return</span> <span class="ow">not</span> <span class="n">exists</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;MySQL/MariaDB connection failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_test_mysql</span><span class="p">(</span><span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Test a MySQL/MariaDB connection.</span>
+
+<span class="sd">    :param host: Database host.</span>
+<span class="sd">    :type host: str</span>
+<span class="sd">    :param port: Database port.</span>
+<span class="sd">    :type port: str</span>
+<span class="sd">    :param name: Database name.</span>
+<span class="sd">    :type name: str</span>
+<span class="sd">    :param user: Database user.</span>
+<span class="sd">    :type user: str</span>
+<span class="sd">    :param password: Database password.</span>
+<span class="sd">    :type password: str</span>
+<span class="sd">    :return: None</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    :raises RuntimeError: If a connection failure occurs.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">pymysql</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mysql</span>  <span class="c1"># type: ignore</span>
+
+            <span class="n">conn</span> <span class="o">=</span> <span class="n">mysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="n">host</span><span class="o">=</span><span class="n">host</span><span class="p">,</span>
+                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">port</span><span class="p">),</span>
+                <span class="n">db</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">passwd</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                <span class="n">connect_timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT 1;&quot;</span><span class="p">)</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">MySQLdb</span>  <span class="c1"># type: ignore</span>
+
+            <span class="n">conn</span> <span class="o">=</span> <span class="n">MySQLdb</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="n">host</span><span class="o">=</span><span class="n">host</span><span class="p">,</span>
+                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">port</span><span class="p">),</span>
+                <span class="n">db</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">passwd</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                <span class="n">connect_timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT 1;&quot;</span><span class="p">)</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="n">cur</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">return</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;MySQL/MariaDB connection failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_manage</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">extra_env</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Run manage.py with the given arguments in a subprocess.</span>
+
+<span class="sd">    :param args: Arguments to pass to manage.py.</span>
+<span class="sd">    :type args: list[str]</span>
+<span class="sd">    :param project_root: Project root containing manage.py.</span>
+<span class="sd">    :type project_root: Path</span>
+<span class="sd">    :param extra_env: Extra environment variables to set.</span>
+<span class="sd">    :type extra_env: dict[str, str] | None</span>
+<span class="sd">    :return: None</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    :raises SystemExit: When the subprocess returns a non-zero exit code.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">extra_env</span><span class="p">:</span>
+        <span class="n">env</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">extra_env</span><span class="p">)</span>
+    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">project_root</span> <span class="o">/</span> <span class="s2">&quot;manage.py&quot;</span><span class="p">),</span> <span class="o">*</span><span class="n">args</span><span class="p">]</span>
+    <span class="n">proc</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">project_root</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">proc</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">returncode</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="Command">
+<a class="viewcode-back" href="../../../../newsfeed.html#newsfeed.management.commands.setup.Command">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Command</span><span class="p">(</span><span class="n">BaseCommand</span><span class="p">):</span>
+    <span class="n">help</span> <span class="o">=</span> <span class="s2">&quot;Interactive first-run setup: write .env (DB + security), migrate, optional admin, and seed roles.&quot;</span>
+
+<div class="viewcode-block" id="Command.add_arguments">
+<a class="viewcode-back" href="../../../../newsfeed.html#newsfeed.management.commands.setup.Command.add_arguments">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_arguments</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parser</span><span class="p">):</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--non-interactive&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;No prompts; use flags/defaults.&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;mysql&quot;</span><span class="p">,</span> <span class="s2">&quot;sqlite&quot;</span><span class="p">],</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Database engine.&quot;</span><span class="p">)</span>
+        <span class="c1"># MySQL flags</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db-host&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db-port&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db-name&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db-user&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--db-password&quot;</span><span class="p">)</span>
+        <span class="c1"># SQLite</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--sqlite-path&quot;</span><span class="p">)</span>
+        <span class="c1"># Secrets</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--secret-key&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--no-generate-secret&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">)</span>
+        <span class="c1"># Admin</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--create-admin&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--admin-username&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--admin-email&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--admin-password&quot;</span><span class="p">)</span>
+        <span class="c1"># Production hardening</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--prod&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Enable production prompts and defaults.&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--allowed-hosts&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Comma-separated hostnames, e.g. &#39;example.com,www.example.com&#39;&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+            <span class="s2">&quot;--csrf-trusted-origins&quot;</span><span class="p">,</span>
+            <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Comma-separated origins with scheme, e.g. &#39;https://example.com,https://www.example.com&#39;&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--site-url&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Canonical site URL, e.g. &#39;https://example.com&#39;&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--ssl-redirect&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">])</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--hsts-seconds&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--hsts-include-subdomains&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">])</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--hsts-preload&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">])</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+            <span class="s2">&quot;--proxy-ssl-header&quot;</span><span class="p">,</span>
+            <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Header tuple as &#39;HTTP_X_FORWARDED_PROTO,https&#39; if behind proxy.&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--session-cookie-secure&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">])</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--csrf-cookie-secure&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">])</span>
+        <span class="c1"># X (Twitter) API integration</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+            <span class="s2">&quot;--enable-x-api&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_const&quot;</span><span class="p">,</span> <span class="n">const</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Enable X (Twitter) API integration for posting articles.&quot;</span>
+        <span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--x-client-id&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;X OAuth 2.0 Client ID&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--x-client-secret&quot;</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">&quot;X OAuth 2.0 Client Secret&quot;</span><span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+            <span class="s2">&quot;--x-redirect-uri&quot;</span><span class="p">,</span>
+            <span class="n">help</span><span class="o">=</span><span class="s2">&quot;X OAuth callback URL (e.g. http://127.0.0.1:8000/x/callback/)&quot;</span>
+        <span class="p">)</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+            <span class="s2">&quot;--x-post-on-approval&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">],</span>
+            <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Enable automatic posting to X when articles are approved.&quot;</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Command.handle">
+<a class="viewcode-back" href="../../../../newsfeed.html#newsfeed.management.commands.setup.Command.handle">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">opts</span><span class="p">):</span>
+        <span class="n">nonint</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;non_interactive&quot;</span><span class="p">))</span>
+
+        <span class="c1"># settings.BASE_DIR points to project folder with manage.py</span>
+        <span class="n">project_root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">BASE_DIR</span><span class="p">)</span>
+        <span class="n">env_file</span> <span class="o">=</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">&quot;.env&quot;</span>
+        <span class="n">existing_env</span> <span class="o">=</span> <span class="n">_read_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_HEADING</span><span class="p">(</span><span class="s2">&quot;=== Bootstrap (.env) ===&quot;</span><span class="p">))</span>
+
+        <span class="c1"># --- DB selection ---</span>
+        <span class="n">db_choice</span> <span class="o">=</span> <span class="p">(</span><span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">db_choice</span><span class="p">:</span>
+            <span class="n">existing_engine</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_ENGINE&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="s2">&quot;mysql&quot;</span> <span class="ow">in</span> <span class="n">existing_engine</span><span class="p">:</span>
+                <span class="n">db_choice</span> <span class="o">=</span> <span class="s2">&quot;mysql&quot;</span>
+            <span class="k">elif</span> <span class="s2">&quot;sqlite&quot;</span> <span class="ow">in</span> <span class="n">existing_engine</span><span class="p">:</span>
+                <span class="n">db_choice</span> <span class="o">=</span> <span class="s2">&quot;sqlite&quot;</span>
+        <span class="k">if</span> <span class="n">db_choice</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;mysql&quot;</span><span class="p">,</span> <span class="s2">&quot;sqlite&quot;</span><span class="p">}:</span>
+            <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                <span class="n">db_choice</span> <span class="o">=</span> <span class="s2">&quot;sqlite&quot;</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;Choose database engine:</span><span class="se">\n</span><span class="s2">  1) MySQL/MariaDB</span><span class="se">\n</span><span class="s2">  2) SQLite (dev only)&quot;</span><span class="p">)</span>
+                <span class="n">default_choice</span> <span class="o">=</span> <span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="n">db_choice</span> <span class="o">!=</span> <span class="s2">&quot;sqlite&quot;</span> <span class="k">else</span> <span class="s2">&quot;2&quot;</span>
+                <span class="n">db_choice</span> <span class="o">=</span> <span class="s2">&quot;mysql&quot;</span> <span class="k">if</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Select [1/2]&quot;</span><span class="p">,</span> <span class="n">default_choice</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;1&quot;</span> <span class="k">else</span> <span class="s2">&quot;sqlite&quot;</span>
+
+        <span class="n">env_updates</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+        <span class="k">if</span> <span class="n">db_choice</span> <span class="o">==</span> <span class="s2">&quot;mysql&quot;</span><span class="p">:</span>
+            <span class="n">default_host</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_HOST&quot;</span><span class="p">,</span> <span class="s2">&quot;127.0.0.1&quot;</span><span class="p">)</span>
+            <span class="n">default_port</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_PORT&quot;</span><span class="p">,</span> <span class="s2">&quot;3306&quot;</span><span class="p">)</span>
+            <span class="n">default_name</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_NAME&quot;</span><span class="p">,</span> <span class="s2">&quot;newsapp&quot;</span><span class="p">)</span>
+            <span class="n">default_user</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_USER&quot;</span><span class="p">,</span> <span class="s2">&quot;root&quot;</span><span class="p">)</span>
+            <span class="n">existing_pwd</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DB_PASSWORD&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+            <span class="n">host</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db_host&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">default_host</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;DB host&quot;</span><span class="p">,</span> <span class="n">default_host</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">port</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db_port&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">default_port</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;DB port&quot;</span><span class="p">,</span> <span class="n">default_port</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db_name&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">default_name</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;DB name&quot;</span><span class="p">,</span> <span class="n">default_name</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">user</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db_user&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">default_user</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;DB user&quot;</span><span class="p">,</span> <span class="n">default_user</span><span class="p">)</span>
+            <span class="p">)</span>
+
+            <span class="n">pwd</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;db_password&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">pwd</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                    <span class="n">pwd</span> <span class="o">=</span> <span class="n">existing_pwd</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">existing_pwd</span><span class="p">:</span>
+                        <span class="n">prompt</span> <span class="o">=</span> <span class="s2">&quot;DB password (leave blank to keep current)&quot;</span>
+                        <span class="n">entered</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">: &quot;</span><span class="p">)</span>
+                        <span class="n">pwd</span> <span class="o">=</span> <span class="n">entered</span> <span class="ow">or</span> <span class="n">existing_pwd</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">pwd</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;DB password&quot;</span><span class="p">,</span> <span class="n">secret</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;Checking MySQL/MariaDB connection…&quot;</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">created</span> <span class="o">=</span> <span class="n">_create_mysql_db_if_needed</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">port</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">user</span><span class="p">,</span> <span class="n">pwd</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">created</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Created database &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Database &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; already exists&quot;</span><span class="p">)</span>
+                    <span class="p">)</span>
+            <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">ERROR</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                    <span class="s2">&quot;Hint: install `PyMySQL` (easier) or `mysqlclient` and &quot;</span>
+                    <span class="s2">&quot;ensure the user has CREATE DATABASE privileges&quot;</span>
+                <span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;Testing database connection…&quot;</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">_test_mysql</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">port</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">user</span><span class="p">,</span> <span class="n">pwd</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">ERROR</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)))</span>
+                <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ MySQL/MariaDB OK&quot;</span><span class="p">))</span>
+
+            <span class="n">env_updates</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">&quot;DB_ENGINE&quot;</span><span class="p">:</span> <span class="s2">&quot;django.db.backends.mysql&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;DB_HOST&quot;</span><span class="p">:</span> <span class="n">host</span><span class="p">,</span>
+                    <span class="s2">&quot;DB_PORT&quot;</span><span class="p">:</span> <span class="n">port</span><span class="p">,</span>
+                    <span class="s2">&quot;DB_NAME&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+                    <span class="s2">&quot;DB_USER&quot;</span><span class="p">:</span> <span class="n">user</span><span class="p">,</span>
+                    <span class="s2">&quot;DB_PASSWORD&quot;</span><span class="p">:</span> <span class="n">pwd</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">default_sqlite</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="s2">&quot;DB_NAME&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">project_root</span> <span class="o">/</span> <span class="s2">&quot;db.sqlite3&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">sqlite_path</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;sqlite_path&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">default_sqlite</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;SQLite path&quot;</span><span class="p">,</span> <span class="n">default_sqlite</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">env_updates</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
+                <span class="s2">&quot;DB_ENGINE&quot;</span><span class="p">:</span> <span class="s2">&quot;django.db.backends.sqlite3&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;DB_NAME&quot;</span><span class="p">:</span> <span class="n">sqlite_path</span><span class="p">,</span>
+            <span class="p">})</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Using SQLite at </span><span class="si">{</span><span class="n">sqlite_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Backup &amp; write DB settings</span>
+        <span class="n">env_file</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">env_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">copy2</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="n">env_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.env.bak&quot;</span><span class="p">))</span>
+            <span class="n">bak_name</span> <span class="o">=</span> <span class="n">env_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s1">&#39;.env.bak&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">NOTICE</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Backed up .env &gt; </span><span class="si">{</span><span class="n">bak_name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">_write_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="n">env_updates</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Wrote DB settings to </span><span class="si">{</span><span class="n">env_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">))</span>
+
+        <span class="c1"># --- SECRET_KEY (write once) ---</span>
+        <span class="n">existing_key</span> <span class="o">=</span> <span class="n">_read_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DJANGO_SECRET_KEY&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">existing_key</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">NOTICE</span><span class="p">(</span><span class="s2">&quot;SECRET_KEY already present; unchanged.&quot;</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">secret_key</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;secret_key&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">secret_key</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;no_generate_secret&quot;</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">ERROR</span><span class="p">(</span>
+                            <span class="s2">&quot;--no-generate-secret in non-interactive mode &quot;</span>
+                            <span class="s2">&quot;requires --secret-key&quot;</span>
+                        <span class="p">))</span>
+                        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+                    <span class="n">manual</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Enter SECRET_KEY (long random string)&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">manual</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">ERROR</span><span class="p">(</span><span class="s2">&quot;SECRET_KEY required; aborting.&quot;</span><span class="p">))</span>
+                        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+                    <span class="n">secret_key</span> <span class="o">=</span> <span class="n">manual</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="kn">from</span><span class="w"> </span><span class="nn">django.core.management.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_random_secret_key</span>
+
+                        <span class="n">secret_key</span> <span class="o">=</span> <span class="n">get_random_secret_key</span><span class="p">()</span>
+                    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                        <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+
+                        <span class="n">secret_key</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_urlsafe</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ Generated SECRET_KEY&quot;</span><span class="p">))</span>
+            <span class="n">_write_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;DJANGO_SECRET_KEY&quot;</span><span class="p">:</span> <span class="n">secret_key</span><span class="p">})</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;Saved SECRET_KEY to .env&quot;</span><span class="p">))</span>
+
+        <span class="c1"># --- X (Twitter) API Integration ---</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_HEADING</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">=== X (Twitter) API Integration ===&quot;</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+            <span class="s2">&quot;Connect your app to X (Twitter) to allow users to post articles.</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="s2">&quot;You&#39;ll need OAuth 2.0 credentials from the X Developer Portal.</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="s2">&quot;Create an app at https://developer.twitter.com/en/portal/dashboard</span><span class="se">\n</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+        <span class="n">existing_env</span> <span class="o">=</span> <span class="n">_read_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">)</span>
+        <span class="n">existing_x_id</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X_CLIENT_ID&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">existing_x_secret</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X_CLIENT_SECRET&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">existing_x_redirect</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X_REDIRECT_URI&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">existing_x_post</span> <span class="o">=</span> <span class="n">existing_env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;X_POST_ON_APPROVAL&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+        <span class="n">enable_x</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;enable_x_api&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">existing_x_id</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">NOTICE</span><span class="p">(</span><span class="s2">&quot;X API settings already present.&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">enable_x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">nonint</span><span class="p">:</span>
+                <span class="n">enable_x</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span>
+                    <span class="s2">&quot;Update X API settings now? [y/N]&quot;</span><span class="p">,</span> <span class="s2">&quot;n&quot;</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">enable_x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">nonint</span><span class="p">:</span>
+                <span class="n">enable_x</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span>
+                    <span class="s2">&quot;Configure X API integration now? [Y/n]&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">enable_x</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">enable_x</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">enable_x</span><span class="p">:</span>
+            <span class="n">x_client_id</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_client_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">x_client_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                    <span class="n">x_client_id</span> <span class="o">=</span> <span class="n">existing_x_id</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">x_client_id</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;X Client ID&quot;</span><span class="p">,</span> <span class="n">existing_x_id</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+
+            <span class="n">x_client_secret</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_client_secret&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">x_client_secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                    <span class="n">x_client_secret</span> <span class="o">=</span> <span class="n">existing_x_secret</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">existing_x_secret</span><span class="p">:</span>
+                        <span class="n">secret_label</span> <span class="o">=</span> <span class="s2">&quot;X Client Secret (leave blank to keep current)&quot;</span>
+                        <span class="n">entered</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">secret_label</span><span class="si">}</span><span class="s2">: &quot;</span><span class="p">)</span>
+                        <span class="n">x_client_secret</span> <span class="o">=</span> <span class="n">entered</span> <span class="ow">or</span> <span class="n">existing_x_secret</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">x_client_secret</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;X Client Secret&quot;</span><span class="p">,</span> <span class="n">secret</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+            <span class="c1"># Redirect URI is fixed by the integration (display for FYI only)</span>
+            <span class="n">default_redirect</span> <span class="o">=</span> <span class="s2">&quot;http://127.0.0.1:8000/x/callback/&quot;</span>
+            <span class="n">x_redirect_uri</span> <span class="o">=</span> <span class="n">default_redirect</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">NOTICE</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;X OAuth Redirect URI (fixed): </span><span class="si">{</span><span class="n">x_redirect_uri</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+
+            <span class="n">x_post_on_approval</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x_post_on_approval&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">x_post_on_approval</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">existing_post</span> <span class="o">=</span> <span class="n">existing_x_post</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;true&quot;</span><span class="p">,</span> <span class="s2">&quot;yes&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">}</span>
+                <span class="k">if</span> <span class="n">nonint</span><span class="p">:</span>
+                    <span class="n">x_post_on_approval</span> <span class="o">=</span> <span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="n">existing_post</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">existing_x_post</span> <span class="k">else</span> <span class="s2">&quot;0&quot;</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">default_post</span> <span class="o">=</span> <span class="s2">&quot;y&quot;</span> <span class="k">if</span> <span class="n">existing_post</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">existing_x_post</span> <span class="k">else</span> <span class="s2">&quot;n&quot;</span>
+                    <span class="n">x_post_on_approval</span> <span class="o">=</span> <span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="n">_prompt</span><span class="p">(</span>
+                        <span class="s2">&quot;Auto-post to X when articles are approved?&quot;</span><span class="p">,</span> <span class="n">default_post</span>
+                    <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;0&quot;</span>
+
+            <span class="n">x_env</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;X_CLIENT_ID&quot;</span><span class="p">:</span> <span class="n">x_client_id</span><span class="p">,</span>
+                <span class="s2">&quot;X_CLIENT_SECRET&quot;</span><span class="p">:</span> <span class="n">x_client_secret</span><span class="p">,</span>
+                <span class="s2">&quot;X_REDIRECT_URI&quot;</span><span class="p">:</span> <span class="n">x_redirect_uri</span><span class="p">,</span>
+                <span class="s2">&quot;X_POST_ON_APPROVAL&quot;</span><span class="p">:</span> <span class="s2">&quot;true&quot;</span> <span class="k">if</span> <span class="n">x_post_on_approval</span> <span class="o">==</span> <span class="s2">&quot;1&quot;</span> <span class="k">else</span> <span class="s2">&quot;false&quot;</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="n">_write_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="n">x_env</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ Saved X API settings to .env&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">x_client_id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">x_client_secret</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">WARNING</span><span class="p">(</span>
+                    <span class="s2">&quot;Note: X API credentials are incomplete. &quot;</span>
+                    <span class="s2">&quot;Add them to .env later to enable X integration.&quot;</span>
+                <span class="p">))</span>
+
+        <span class="c1"># --- Production hardening ---</span>
+        <span class="k">if</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;prod&quot;</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_HEADING</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">=== Production settings ===&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">default_hosts</span> <span class="o">=</span> <span class="s2">&quot;example.com,www.example.com&quot;</span>
+            <span class="n">ah</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;allowed_hosts&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span>
+                    <span class="s2">&quot;ALLOWED_HOSTS (comma-separated)&quot;</span><span class="p">,</span> <span class="n">default_hosts</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">ah_csv</span> <span class="o">=</span> <span class="n">_csv</span><span class="p">(</span><span class="n">ah</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">ah_csv</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">ERROR</span><span class="p">(</span><span class="s2">&quot;--prod requires ALLOWED_HOSTS&quot;</span><span class="p">))</span>
+                <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+            <span class="n">first_host</span> <span class="o">=</span> <span class="n">ah_csv</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;,&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">default_origin</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;https://</span><span class="si">{</span><span class="n">first_host</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">cto</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;csrf_trusted_origins&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span>
+                    <span class="s2">&quot;CSRF_TRUSTED_ORIGINS (comma, include scheme)&quot;</span><span class="p">,</span> <span class="n">default_origin</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">cto_csv</span> <span class="o">=</span> <span class="n">_csv</span><span class="p">(</span><span class="n">cto</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+            <span class="n">site_url</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;site_url&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Site URL&quot;</span><span class="p">,</span> <span class="n">default_origin</span><span class="p">)</span>
+            <span class="p">)</span>
+
+            <span class="n">ssl_redirect</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ssl_redirect&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">nonint</span> <span class="k">else</span> <span class="s2">&quot;1&quot;</span><span class="p">)</span>
+            <span class="n">hsts_seconds</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;hsts_seconds&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;hsts_seconds&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">31536000</span>
+            <span class="p">)</span>
+            <span class="n">hsts_sub</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;hsts_include_subdomains&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">nonint</span> <span class="k">else</span> <span class="s2">&quot;1&quot;</span><span class="p">)</span>
+            <span class="n">hsts_pre</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;hsts_preload&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;0&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">nonint</span> <span class="k">else</span> <span class="s2">&quot;0&quot;</span><span class="p">)</span>
+            <span class="n">ses_secure</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;session_cookie_secure&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">nonint</span> <span class="k">else</span> <span class="s2">&quot;1&quot;</span><span class="p">)</span>
+            <span class="n">csrf_secure</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;csrf_cookie_secure&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">nonint</span> <span class="k">else</span> <span class="s2">&quot;1&quot;</span><span class="p">)</span>
+            <span class="n">proxy_hdr</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;proxy_ssl_header&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">proxy_hdr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">nonint</span><span class="p">:</span>
+                <span class="n">behind_proxy</span> <span class="o">=</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Behind reverse proxy terminating TLS? [y/N]&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">)</span>
+                <span class="n">proxy_hdr</span> <span class="o">=</span> <span class="s2">&quot;HTTP_X_FORWARDED_PROTO,https&quot;</span> <span class="k">if</span> <span class="n">behind_proxy</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+
+            <span class="n">prod_env</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;DEBUG&quot;</span><span class="p">:</span> <span class="s2">&quot;0&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;ALLOWED_HOSTS&quot;</span><span class="p">:</span> <span class="n">ah_csv</span><span class="p">,</span>
+                <span class="s2">&quot;CSRF_TRUSTED_ORIGINS&quot;</span><span class="p">:</span> <span class="n">cto_csv</span><span class="p">,</span>
+                <span class="s2">&quot;SITE_URL&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">site_url</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
+                <span class="s2">&quot;SECURE_SSL_REDIRECT&quot;</span><span class="p">:</span> <span class="n">ssl_redirect</span><span class="p">,</span>
+                <span class="s2">&quot;SECURE_HSTS_SECONDS&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">hsts_seconds</span><span class="p">),</span>
+                <span class="s2">&quot;SECURE_HSTS_INCLUDE_SUBDOMAINS&quot;</span><span class="p">:</span> <span class="n">hsts_sub</span><span class="p">,</span>
+                <span class="s2">&quot;SECURE_HSTS_PRELOAD&quot;</span><span class="p">:</span> <span class="n">hsts_pre</span><span class="p">,</span>
+                <span class="s2">&quot;SESSION_COOKIE_SECURE&quot;</span><span class="p">:</span> <span class="n">ses_secure</span><span class="p">,</span>
+                <span class="s2">&quot;CSRF_COOKIE_SECURE&quot;</span><span class="p">:</span> <span class="n">csrf_secure</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="k">if</span> <span class="n">proxy_hdr</span><span class="p">:</span>
+                <span class="n">prod_env</span><span class="p">[</span><span class="s2">&quot;SECURE_PROXY_SSL_HEADER&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy_hdr</span>
+                <span class="n">prod_env</span><span class="p">[</span><span class="s2">&quot;USE_X_FORWARDED_HOST&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;1&quot;</span>
+            <span class="n">_write_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="n">prod_env</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ Wrote production security settings to .env&quot;</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">_write_env</span><span class="p">(</span><span class="n">env_file</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;DEBUG&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span>
+
+        <span class="c1"># --- Run migrations and optional superuser in a new process ---</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_LABEL</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Running makemigrations…&quot;</span><span class="p">))</span>
+        <span class="n">_run_manage</span><span class="p">([</span><span class="s2">&quot;makemigrations&quot;</span><span class="p">],</span> <span class="n">project_root</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ makemigrations complete&quot;</span><span class="p">))</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_LABEL</span><span class="p">(</span><span class="s2">&quot;Running migrate…&quot;</span><span class="p">))</span>
+        <span class="n">_run_manage</span><span class="p">([</span><span class="s2">&quot;migrate&quot;</span><span class="p">],</span> <span class="n">project_root</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ migrate complete&quot;</span><span class="p">))</span>
+
+        <span class="c1"># Optional superuser</span>
+        <span class="n">User</span> <span class="o">=</span> <span class="n">get_user_model</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">User</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">is_superuser</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">NOTICE</span><span class="p">(</span><span class="s2">&quot;Superuser already exists; skipping creation.&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;create_admin&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="n">nonint</span> <span class="ow">and</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Create admin user now? [y/N]&quot;</span><span class="p">,</span> <span class="s2">&quot;n&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="n">username</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;admin_username&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="s2">&quot;admin&quot;</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Admin username&quot;</span><span class="p">,</span> <span class="s2">&quot;admin&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">email</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;admin_email&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="s2">&quot;admin@example.com&quot;</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">_prompt</span><span class="p">(</span><span class="s2">&quot;Admin email&quot;</span><span class="p">,</span> <span class="s2">&quot;admin@example.com&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">password</span> <span class="o">=</span> <span class="n">opts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;admin_password&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">nonint</span> <span class="k">else</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">&quot;Admin password: &quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">password</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">WARNING</span><span class="p">(</span><span class="s2">&quot;No admin password provided; skipping superuser creation.&quot;</span><span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">env</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">&quot;DJANGO_SUPERUSER_USERNAME&quot;</span><span class="p">:</span> <span class="n">username</span><span class="p">,</span>
+                    <span class="s2">&quot;DJANGO_SUPERUSER_EMAIL&quot;</span><span class="p">:</span> <span class="n">email</span><span class="p">,</span>
+                    <span class="s2">&quot;DJANGO_SUPERUSER_PASSWORD&quot;</span><span class="p">:</span> <span class="n">password</span><span class="p">,</span>
+                <span class="p">}</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_LABEL</span><span class="p">(</span><span class="s2">&quot;Creating superuser…&quot;</span><span class="p">))</span>
+                <span class="n">_run_manage</span><span class="p">([</span><span class="s2">&quot;createsuperuser&quot;</span><span class="p">,</span> <span class="s2">&quot;--noinput&quot;</span><span class="p">],</span> <span class="n">project_root</span><span class="p">,</span> <span class="n">extra_env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ Superuser created&quot;</span><span class="p">))</span>
+
+        <span class="c1"># Seed roles/permissions</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">MIGRATE_LABEL</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Initializing groups/permissions…&quot;</span><span class="p">))</span>
+        <span class="n">_run_manage</span><span class="p">([</span><span class="s2">&quot;setup_roles&quot;</span><span class="p">],</span> <span class="n">project_root</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;✓ init roles done&quot;</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">SUCCESS</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">All set ✅&quot;</span><span class="p">))</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Dan Edwards.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
