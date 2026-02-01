@@ -313,6 +313,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         nonint = bool(opts.get("non_interactive"))
+        in_docker = str(os.environ.get("RUNNING_IN_DOCKER", "")).lower() in {
+            "1",
+            "true",
+            "yes",
+        }
 
         # settings.BASE_DIR points to project folder with manage.py
         project_root = Path(settings.BASE_DIR)
@@ -328,6 +333,8 @@ class Command(BaseCommand):
             if "mysql" in existing_engine:
                 db_choice = "mysql"
             elif "sqlite" in existing_engine:
+                db_choice = "sqlite"
+            elif in_docker:
                 db_choice = "sqlite"
         if db_choice not in {"mysql", "sqlite"}:
             if nonint:
