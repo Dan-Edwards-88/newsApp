@@ -1,0 +1,93 @@
+{% extends "newsfeed/dashboard/base.html" %}
+{% block dashboard_section %}
+  <div class="row g-4">
+    <div class="col-12 col-lg-5">
+      <div class="vstack gap-4">
+        {% if x_oauth_enabled %}
+          <div class="card shadow-sm">
+            <div class="card-header fw-semibold small">X Connection</div>
+            <div class="card-body">
+              {% if x_connected %}
+                {% if x_handle %}
+                  <p class="text-muted mb-2">Connected as @{{ x_handle|cut:"@" }}</p>
+                {% else %}
+                  <p class="text-muted mb-2">Publisher X account is connected.</p>
+                {% endif %}
+                <div class="d-flex gap-2">
+                  <a class="btn btn-outline-primary btn-sm"
+                     href="{% url 'newsfeed:publisher_x_connect' publisher.slug %}">Reconnect X</a>
+                  <a class="btn btn-outline-danger btn-sm"
+                     href="{% url 'newsfeed:publisher_x_disconnect' publisher.slug %}">Disconnect X</a>
+                </div>
+              {% else %}
+                <p class="text-muted mb-3">Connect a publisher X account to post approved articles.</p>
+                <a class="btn btn-outline-primary btn-sm"
+                   href="{% url 'newsfeed:publisher_x_connect' publisher.slug %}">Connect X</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        <div class="card shadow-sm">
+          <div class="card-header fw-semibold small">Transfer Master Admin</div>
+          <div class="card-body">
+            <form method="post" class="vstack gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="transfer_admin" />
+              <div class="form-floating">
+                {{ transfer_form.new_admin }}
+                <label for="{{ transfer_form.new_admin.id_for_label }}"
+                       class="form-label small">New Master Admin</label>
+                {% for error in transfer_form.new_admin.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <button class="btn btn-warning btn-sm"
+                      {% if not can_admin %}disabled{% endif %}>Transfer</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold small">Publisher Settings</div>
+        <div class="card-body">
+          <form method="post" class="vstack gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_settings" />
+            <div class="form-floating">
+              {{ settings_form.name }}
+              <label for="{{ settings_form.name.id_for_label }}" class="form-label small">Name</label>
+              {% for error in settings_form.name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-floating">
+              {{ settings_form.website }}
+              <label for="{{ settings_form.website.id_for_label }}"
+                     class="form-label small">Website</label>
+              {% for error in settings_form.website.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-floating">
+              {{ settings_form.contact_email }}
+              <label for="{{ settings_form.contact_email.id_for_label }}"
+                     class="form-label small">Contact Email</label>
+              {% for error in settings_form.contact_email.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="form-check form-switch mb-2">
+              {{ settings_form.requires_review_by_default }}
+              <label for="{{ settings_form.requires_review_by_default.id_for_label }}"
+                     class="form-check-label small">Require Editor review by default for new articles</label>
+              {% for error in settings_form.requires_review_by_default.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <button class="btn btn-primary btn-sm"
+                    {% if not can_admin %}disabled{% endif %}>Save Settings</button>
+          </form>
+          {% if not can_admin %}
+            <div class="text-danger small mt-2">You don't have permission to modify settings.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock dashboard_section %}

@@ -1,0 +1,155 @@
+{% extends "newsfeed/dashboard/base.html" %}
+{% block dashboard_section %}
+    <div class="row g-4">
+        <div class="col-12 col-lg-4 order-lg-2">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold small">Invite Journalist</div>
+                <div class="card-body">
+                    {% if self_add_allowed %}
+                        <form method="post" class="mb-3">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="self_add" />
+                            <button class="btn btn-outline-primary btn-sm"
+                                    title="Adds your account as a journalist (accepted invite)">
+                                Add Myself as Journalist
+                            </button>
+                        </form>
+                    {% endif %}
+                    <form method="post" class="vstack gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="invite_journalist" />
+                        <div class="form-floating mb-2">
+                            {{ journalist_invite_form.identifier }}
+                            <label for="{{ journalist_invite_form.identifier.id_for_label }}"
+                                   class="form-label small">Username or Email</label>
+                            {% for error in journalist_invite_form.identifier.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <button class="btn btn-primary btn-sm">Invite</button>
+                    </form>
+                    <hr class="my-3">
+                    <h6 class="small text-uppercase fw-semibold">Pending Invites</h6>
+                    <ul class="list-group list-group-flush small">
+                        {% for inv in pending_journalist_invites %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ inv.invited_user.get_username }}</span>
+                                <form method="post" class="ms-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="cancel_invite" />
+                                    <input type="hidden" name="invite_id" value="{{ inv.id }}" />
+                                    <button class="btn btn-outline-danger btn-sm">Cancel</button>
+                                </form>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No pending invites.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold small">Pending Applications</div>
+                <div class="card-body p-1">
+                    <ul class="list-group list-group-flush small">
+                        {% for app in pending_apps %}
+                            <li class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>{{ app.journalist.user.get_username }}</strong>
+                                        <div class="text-muted">Applied {{ app.created_at }}</div>
+                                    </div>
+                                    <form method="post" class="d-inline-flex gap-1 align-items-center">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="application_id" value="{{ app.id }}" />
+                                        <button name="action" value="approve" class="btn btn-success btn-sm">Approve</button>
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#rejectAppModal"
+                                                data-app-id="{{ app.id }}"
+                                                data-user-name="{{ app.journalist.user.get_username }}">Reject</button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No pending applications.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold small">Approved Journalists</div>
+                <div class="card-body p-1">
+                    <ul class="list-group list-group-flush small">
+                        {% for app in approved_apps %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ app.journalist.user.get_username }}
+                                    {% if app.awaiting_acceptance %}<span class="badge text-bg-info ms-2">Awaiting Acceptance</span>{% endif %}
+                                </span>
+                                <span class="text-muted">Approved {{ app.decided_at }}</span>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No approved journalist applications yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {# Reject with reason modal #}
+    <div class="modal fade"
+         id="rejectAppModal"
+         tabindex="-1"
+         aria-labelledby="rejectAppModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reject" />
+                    <input type="hidden" name="application_id" id="rejectAppIdInput" />
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="rejectAppModalLabel">Reject Application</h5>
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted" id="rejectAppUser"></p>
+                        <div class="form-floating">
+                            <textarea class="form-control"
+                                      name="decline_reason"
+                                      id="declineReasonInput"
+                                      style="height:120px"
+                                      placeholder=" "></textarea>
+                            <label for="declineReasonInput">Reason (optional, shared with applicant)</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Reject</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const modal = document.getElementById('rejectAppModal');
+            if (modal) {
+                modal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const appId = button?.getAttribute('data-app-id');
+                    const userName = button?.getAttribute('data-user-name') || 'this applicant';
+                    const idInput = document.getElementById('rejectAppIdInput');
+                    const userEl = document.getElementById('rejectAppUser');
+                    if (idInput) idInput.value = appId || '';
+                    if (userEl) userEl.textContent = `You are rejecting the application from ${userName}.`;
+                });
+            }
+        })();
+    </script>
+{% endblock dashboard_section %}

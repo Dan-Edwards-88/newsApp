@@ -1,0 +1,124 @@
+{% extends "newsfeed/user/settings_base.html" %}
+{% block title %}
+  Profile · Settings
+{% endblock title %}
+{% block settings_content %}
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Account</div>
+        <div class="card-body">
+          <form method="post" action="" class="mb-0">
+            {% csrf_token %}
+            <input type="hidden" name="form" value="profile" />
+            <div class="form-floating mb-3">
+              {{ form.first_name }}
+              <label for="{{ form.first_name.id_for_label }}">First name</label>
+            </div>
+            {% for error in form.first_name.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+            <div class="form-floating mb-3">
+              {{ form.last_name }}
+              <label for="{{ form.last_name.id_for_label }}">Last name</label>
+            </div>
+            {% for error in form.last_name.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+            <div class="form-floating mb-3">
+              {{ form.email }}
+              <label for="{{ form.email.id_for_label }}">Email</label>
+            </div>
+            {% for error in form.email.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      {% if x_oauth_enabled %}
+        <div class="card shadow-sm mb-3">
+          <div class="card-header">X Connection</div>
+          <div class="card-body">
+            {% if x_connected %}
+              {% if user.x_handle %}
+                <p class="text-muted mb-2">Connected as @{{ user.x_handle|cut:"@" }}</p>
+              {% else %}
+                <p class="text-muted mb-2">Your X account is connected.</p>
+              {% endif %}
+              <div class="d-flex gap-2">
+                <a class="btn btn-outline-primary" href="{% url 'newsfeed:x_connect' %}">Reconnect X</a>
+                <a class="btn btn-outline-danger"
+                   href="{% url 'newsfeed:x_disconnect' %}">Disconnect X</a>
+              </div>
+            {% else %}
+              <p class="text-muted mb-3">Connect your X account to post approved articles.</p>
+              <a class="btn btn-outline-primary" href="{% url 'newsfeed:x_connect' %}">Connect X</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+      <div class="card shadow-sm">
+        <div class="card-header">Change Password</div>
+        <div class="card-body">
+          <form method="post" action="">
+            {% csrf_token %}
+            <input type="hidden" name="form" value="password" />
+            <div class="form-floating mb-3 position-relative password-field-wrapper">
+              {{ pw_form.old_password }}
+              <label for="{{ pw_form.old_password.id_for_label }}">Current password</label>
+              <button type="button"
+                      class="password-toggle-icon bi bi-eye"
+                      data-target="{{ pw_form.old_password.id_for_label }}"
+                      aria-label="Show password"></button>
+            </div>
+            {% for error in pw_form.old_password.errors %}
+              <div class="invalid-feedback d-block small">{{ error }}</div>
+            {% endfor %}
+            <div class="form-floating mb-3 position-relative password-field-wrapper">
+              {{ pw_form.new_password1 }}
+              <label for="{{ pw_form.new_password1.id_for_label }}">New password</label>
+              <button type="button"
+                      class="password-toggle-icon bi bi-eye"
+                      data-target="{{ pw_form.new_password1.id_for_label }}"
+                      aria-label="Show password"></button>
+            </div>
+            <div class="mt-2 mb-2" id="pw-strength-wrapper">
+              <div class="progress progress-thin">
+                <div id="pw-strength-bar"
+                     class="progress-bar bg-secondary"
+                     role="progressbar"
+                     style="width: 0%"
+                     aria-valuemin="0"
+                     aria-valuemax="100"></div>
+              </div>
+              <div class="d-flex justify-content-between small mt-1 text-muted">
+                <span id="pw-strength-label">Strength: —</span>
+                <span id="pw-length"></span>
+              </div>
+            </div>
+            {% for error in pw_form.new_password1.errors %}
+              <div class="invalid-feedback d-block small">{{ error }}</div>
+            {% endfor %}
+            <div class="form-floating mb-3 position-relative password-field-wrapper">
+              {{ pw_form.new_password2 }}
+              <label for="{{ pw_form.new_password2.id_for_label }}">Confirm new password</label>
+              <button type="button"
+                      class="password-toggle-icon bi bi-eye"
+                      data-target="{{ pw_form.new_password2.id_for_label }}"
+                      aria-label="Show password"></button>
+            </div>
+            {% for error in pw_form.new_password2.errors %}
+              <div class="invalid-feedback d-block small">{{ error }}</div>
+            {% endfor %}
+            {% for error in pw_form.non_field_errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-primary">Update Password</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock settings_content %}
+{% block extra_js %}
+  {{ block.super }}
+{% endblock extra_js %}

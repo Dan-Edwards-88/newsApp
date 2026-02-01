@@ -1,0 +1,137 @@
+{% extends "newsfeed/base.html" %}
+{% load static %}
+{% block title %}
+  {% if is_edit %}
+    Edit Article
+  {% else %}
+    Add Article
+  {% endif %}
+{% endblock title %}
+{% block content %}
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h2 class="h5 mb-0">
+        {% if is_edit %}
+          Edit Article
+        {% else %}
+          Post Article to {{ slug }}
+        {% endif %}
+      </h2>
+    </div>
+    <div class="card-body">
+      {{ form.media }}
+      {% if form.errors %}
+        <div class="alert alert-danger">
+          <strong>There were problems with your submission:</strong>
+          <ul class="mb-0 small">
+            {% for field in form.visible_fields %}
+              {% for error in field.errors %}
+                <li>
+                  <strong>{{ field.label }}:</strong> {{ error }}
+                </li>
+              {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      <form method="post"
+            enctype="multipart/form-data"
+            class="needs-validation"
+            novalidate>
+        {% csrf_token %}
+        <!-- Title -->
+        <div class="form-floating mb-3">
+          {{ form.title }}
+          <label for="{{ form.title.id_for_label }}">Title</label>
+          {% if form.title.help_text %}<div class="form-text small">{{ form.title.help_text }}</div>{% endif %}
+          {% for error in form.title.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <!-- Summary -->
+        <div class="form-floating mb-3">
+          {{ form.summary }}
+          <label for="{{ form.summary.id_for_label }}">Summary</label>
+          {% for error in form.summary.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <!-- Content (not floating because of rich editor) -->
+        <div class="mb-3">
+          {{ form.content }}
+          {% for error in form.content.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <!-- Main image (drag/drop + preview + optional crop) -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Main image</label>
+          <div id="drop-zone"
+               class="border border-dashed rounded-3 p-3 text-center bg-body-tertiary position-relative main-image-dropzone"
+               style="border-style: dashed">
+            <div class="small text-muted mb-2 dz-help">Drag & drop an image here, or click to choose</div>
+            <div class="crop-container mx-auto d-none" id="crop-container">
+              <img id="main-image-preview" alt="Preview" class="img-fluid" />
+            </div>
+            {{ form.images }}
+          </div>
+          {{ form.main_image_crop_x }}
+          {{ form.main_image_crop_y }}
+          {{ form.main_image_crop_w }}
+          {{ form.main_image_crop_h }}
+          <div class="form-text">Recommended aspect ratio 4:3. You can adjust the crop box after selecting an image.</div>
+          {% for error in form.images.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <!-- Tags -->
+        <div class="form-floating mb-3">
+          {{ form.tags }}
+          <label for="{{ form.tags.id_for_label }}">Tags</label>
+          {% for error in form.tags.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% if form.post_to_author_x_on_approval or form.post_to_publisher_x_on_approval %}
+          <!-- X opt-ins -->
+          <div class="mb-4">
+            {% if form.post_to_author_x_on_approval %}
+              <div class="form-check form-switch mb-2">
+                {{ form.post_to_author_x_on_approval }}
+                <label class="form-check-label"
+                       for="{{ form.post_to_author_x_on_approval.id_for_label }}">Post to my X when approved</label>
+                {% if author_x_connected %}<div class="form-text">Posts to @{{ author_x_handle|default:""|cut:"@" }}</div>{% endif %}
+              </div>
+            {% endif %}
+            {% if form.post_to_publisher_x_on_approval %}
+              <div class="form-check form-switch">
+                {{ form.post_to_publisher_x_on_approval }}
+                <label class="form-check-label"
+                       for="{{ form.post_to_publisher_x_on_approval.id_for_label }}">
+                  Post to publisher X when approved
+                </label>
+                {% if publisher_x_connected %}
+                  <div class="form-text">Posts to @{{ publisher_x_handle|default:""|cut:"@" }}</div>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+        <!-- Publisher -->
+        {% if not is_edit and show_apply_link %}
+          <div class="mb-4">
+            <div class="alert alert-info mb-2">
+              This will be published as <strong>independent journalism</strong> (no publisher affiliation).
+            </div>
+            <p class="mb-0 small">Want to join a publisher? Visit a publisher page and choose “Apply to Contribute”.</p>
+          </div>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" type="submit">
+            {% if is_edit %}
+              Save Changes
+            {% else %}
+              Submit
+            {% endif %}
+          </button>
+          <a class="btn btn-outline-secondary" href="{% url 'newsfeed:home' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <link rel="stylesheet"
+        href="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.css">
+  <script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.js"></script>
+  <script src="{% static 'newsfeed/article_form.js' %}"></script>
+{% endblock content %}

@@ -1,0 +1,67 @@
+{% extends "newsfeed/user/settings_base.html" %}
+{% load human_time humanize %}
+{% block title %}
+  Articles · Settings
+{% endblock title %}
+{% block settings_content %}
+  {% if article_groups and article_groups|length %}
+    <div class="vstack gap-3">
+      {% for label, group, slug in article_groups %}
+        <div class="card shadow-sm">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">
+              {% if slug %}
+                <a class="text-decoration-none"
+                   href="{% url 'newsfeed:publisher' slug %}">{{ label }}</a>
+              {% else %}
+                {{ label }}
+              {% endif %}
+            </span>
+            <small class="text-muted">{{ group|length }} article{{ group|length|pluralize }}</small>
+          </div>
+          <ul class="list-group list-group-flush">
+            {% for a in group %}
+              <li class="list-group-item d-flex align-items-center justify-content-between">
+                <div class="me-3">
+                  <a class="text-decoration-none fw-semibold"
+                     href="{% url 'newsfeed:article_detail' a.pk %}">{{ a.title }}</a>
+                  {% if a.updated_date %}
+                    <div class="small text-muted">
+                      <span class="badge bg-primary me-1">
+                        Published <time data-dt="{{ a.published_date|human_time:'iso' }}">{{ a.published_date|naturalday }}</time>
+                      </span>
+                      <span class="badge bg-secondary">
+                        Updated <time data-dt="{{ a.updated_date|human_time:'iso' }}">{{ a.updated_date|naturalday }}</time>
+                      </span>
+                    </div>
+                  {% else %}
+                    <div class="small text-muted">
+                      <span class="badge bg-primary me-1">
+                        Published <time class="dt" data-dt="{{ a.published_date|human_time:'iso' }}">{{ a.published_date|naturalday }}</time>
+                      </span>
+                    </div>
+                  {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <a class="btn btn-outline-secondary btn-sm"
+                     href="{% url 'newsfeed:edit_article' a.pk %}"><i class="bi bi-pencil-square"></i> Edit</a>
+                  <button type="button"
+                          class="btn btn-outline-danger btn-sm js-open-delete-modal"
+                          data-article-id="{{ a.pk }}"
+                          data-article-title="{{ a.title|escape }}"
+                          data-action-url="{% url 'newsfeed:delete_article' a.pk %}">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">No articles yet.</p>
+  {% endif %}
+  {# Single reusable delete modal (body text populated via JS to avoid HTML in include args) #}
+  {% include "newsfeed/includes/confirm_modal.html" with modal_id="deleteArticleModal" title="Delete Article" form_action="#" form_id="deleteArticleForm" confirm_text="Yes, Delete" confirm_btn_class="btn btn-danger" %}
+{% endblock settings_content %}

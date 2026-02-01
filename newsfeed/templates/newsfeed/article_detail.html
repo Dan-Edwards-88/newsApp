@@ -1,0 +1,271 @@
+{% extends "newsfeed/base.html" %}
+{% load comment_extras human_time humanize %}
+{% load static %}
+{% block title %}
+    {{ article.title }}
+{% endblock title %}
+{% block content %}
+    <article class="mx-auto article-container article-shell">
+        <header class="gap-1">
+            <div class="article-header position-relative pb-3">
+                <h1 class="article-title display-6 mb-3 fw-semibold">{{ article.title }}</h1>
+            </div>
+            <div class="article-meta-bar d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 py-2 px-3 rounded">
+                <div class="article-meta small text-muted d-flex flex-wrap align-items-center gap-2">
+                    {% if article.publisher %}
+                        <a href="{% url 'newsfeed:publisher' slug=article.publisher.slug %}"
+                           class="text-decoration-none fw-medium publisher-link">{{ article.publisher.name }}</a>
+                    {% else %}
+                        <span class="fw-semibold text-info">Independent</span>
+                    {% endif %}
+                    <span class="text-secondary">•</span>
+                    <a href="{% url 'newsfeed:journalist' slug=article.author.slug %}"
+                       class="text-decoration-none author-link">{{ article.author.public_name }}</a>
+                    <span class="text-secondary">•</span>
+                    <time class="dt" data-dt="{{ article.published_date|human_time:'iso' }}">Posted {{ article.published_date|naturalday }}</time>
+                </div>
+                <div id="thumbs-panel"
+                     data-article="{{ article.id }}"
+                     data-user-vote="{{ user_vote|default:'' }}"
+                     class="article-votes-inline d-flex align-items-center gap-2">
+                    {% if user.is_authenticated and article.author.user and user.id == article.author.user.id %}
+                        <a href="{% url 'newsfeed:edit_article' pk=article.pk %}"
+                           class="btn btn-outline-secondary btn-sm px-2 py-1 d-flex align-items-center gap-1"
+                           aria-label="Edit this article">
+                            <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline">Edit</span>
+                        </a>
+                    {% endif %}
+                    <button type="button"
+                            class="btn btn-outline-success btn-sm px-2 py-1 d-flex align-items-center gap-1 thumb-btn btn-compact {% if user_vote == 'up' %}active vote-up{% endif %}"
+                            data-dir="up"
+                            aria-label="Upvote"
+                            {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}>
+                        <span>Like</span><span class="thumb-up-count">{{ thumbs_up }}</span>
+                    </button>
+                    <button type="button"
+                            class="btn btn-outline-danger btn-sm px-2 py-1 d-flex align-items-center gap-1 thumb-btn btn-compact {% if user_vote == 'down' %}active vote-down{% endif %}"
+                            data-dir="down"
+                            aria-label="Downvote"
+                            {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}>
+                        <span>Dislike</span><span class="thumb-down-count">{{ thumbs_down }}</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+        {% if article.images %}
+            <figure class="article-hero section-block shadow-sm rounded overflow-hidden mb-4">
+                <img src="{{ article.images.url }}"
+                     alt="{{ article.title }}"
+                     class="img-fluid rounded w-100">
+            </figure>
+        {% endif %}
+        <div class="article-body fs-6 lh-lg mb-4">{{ article.content|safe }}</div>
+        <!-- Comments Section -->
+        <section class="mt-5 section-block comments-wrapper rounded"
+                 data-grey-threshold="{{ comment_grey_threshold|default:3 }}">
+            <h4 class="h6 mb-3 text-uppercase tracking-wide section-title">Comments</h4>
+        </section>
+        {% if comments %}
+            <ul class="list-unstyled comments-list">
+                {% for c in comments %}
+                    <li class="mb-3 position-relative comment-item {% if c.is_greyed %}comment-greyed{% endif %}"
+                        data-comment-id="{{ c.id }}">
+                        <div class="comment-card">
+                            <div class="d-flex gap-2">
+                                <div class="comment-avatar flex-shrink-0">
+                                    {% if c.reader.photo %}
+                                        <img src="{{ c.reader.photo.url }}"
+                                             alt="{{ c.reader.name }}"
+                                             class="rounded-circle"
+                                             width="40"
+                                             height="40">
+                                    {% else %}
+                                        <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                                             style="width:40px;
+                                                    height:40px">
+                                            <i class="bi bi-person"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="comment-main flex-grow-1">
+                                    <div class="fw-semibold d-flex align-items-center gap-2">
+                                        <span class="comment-author">{{ c.reader.name }}</span>
+                                        {% if c.is_article_author %}<span class="badge bg-primary h6">Author</span>{% endif %}
+                                        {# Time moved to the toolbar below #}
+                                    </div>
+                                    {% if can_moderate_comments %}
+                                        <div class="comment-mod d-none d-md-flex position-absolute top-0 end-0 mt-1 me-1 gap-1">
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-xs comment-hide"
+                                                    data-action="hide"
+                                                    title="Hide comment">
+                                                <i class="bi bi-eye-slash"></i>
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-xs comment-unhide"
+                                                    data-action="unhide"
+                                                    title="Unhide comment">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                    <div class="comment-content">{{ c.content }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="comment-toolbar outside d-flex align-items-center gap-3 mb-3 mt-1 small text-muted">
+                            <button type="button"
+                                    class="btn btn-link p-0 m-0 text-decoration-none comment-vote-btn like-btn {% if c.user_vote == 'up' %}active vote-up{% endif %}"
+                                    data-dir="up"
+                                    data-comment="{{ c.id }}"
+                                    {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}>
+                                Like <span class="cv-up ms-1">{{ c.votes_up|default:0 }}</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-link p-0 m-0 text-decoration-none comment-vote-btn dislike-btn {% if c.user_vote == 'down' %}active vote-down{% endif %}"
+                                    data-dir="down"
+                                    data-comment="{{ c.id }}"
+                                    {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}
+                                    aria-label="Dislike">
+                                Dislike <span class="cv-down ms-1">{{ c.votes_down|default:0 }}</span>
+                            </button>
+                            {% if comment_form %}
+                                <a href="#comment-form"
+                                   class="text-decoration-none comment-reply-link"
+                                   data-parent="{{ c.id }}"
+                                   data-username="{{ c.reader.name }}">Reply</a>
+                            {% endif %}
+                            <time class="comment-meta dt" data-dt="{{ c.created_at|human_time:'iso' }}">{{ c.created_at|naturalday }}</time>
+                        </div>
+                        {% if comment_children|get_item:c.id %}
+                            <ul class="list-unstyled ms-3 mt-2 comments-replies">
+                                {% for r in comment_children|get_item:c.id %}
+                                    <li class="mb-2 position-relative comment-item {% if r.is_greyed %}comment-greyed{% endif %}"
+                                        data-comment-id="{{ r.id }}">
+                                        <div class="comment-card reply-card">
+                                            <div class="d-flex gap-2">
+                                                <div class="comment-avatar flex-shrink-0">
+                                                    {% if r.reader.photo %}
+                                                        <img src="{{ r.reader.photo.url }}"
+                                                             alt="{{ r.reader.name }}"
+                                                             class="rounded-circle"
+                                                             width="36"
+                                                             height="36">
+                                                    {% else %}
+                                                        <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                                                             style="width:36px;
+                                                                    height:36px">
+                                                            <i class="bi bi-person"></i>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="comment-main flex-grow-1">
+                                                    <div class="fw-semibold d-flex align-items-center gap-2">
+                                                        <span class="comment-author">{{ r.reader.name }}</span>
+                                                        {% if r.is_article_author %}<span class="badge bg-primary h6">Author</span>{% endif %}
+                                                    </div>
+                                                    {% if can_moderate_comments %}
+                                                        <div class="comment-mod d-none d-md-flex position-absolute top-0 end-0 mt-1 me-1 gap-1">
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary btn-xs comment-hide"
+                                                                    data-action="hide"
+                                                                    title="Hide comment">
+                                                                <i class="bi bi-eye-slash"></i>
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary btn-xs comment-unhide"
+                                                                    data-action="unhide"
+                                                                    title="Unhide comment">
+                                                                <i class="bi bi-eye"></i>
+                                                            </button>
+                                                        </div>
+                                                    {% endif %}
+                                                    <div class="comment-content">{{ r.content }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="comment-toolbar outside d-flex align-items-center gap-3 mb-3 mt-1 small text-muted">
+                                            <button type="button"
+                                                    class="btn btn-link p-0 m-0 text-decoration-none comment-vote-btn like-btn {% if r.user_vote == 'up' %}active vote-up{% endif %}"
+                                                    data-dir="up"
+                                                    data-comment="{{ r.id }}"
+                                                    {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}>
+                                                Like <span class="cv-up ms-1">{{ r.votes_up|default:0 }}</span>
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-link p-0 m-0 text-decoration-none comment-vote-btn dislike-btn {% if r.user_vote == 'down' %}active vote-down{% endif %}"
+                                                    data-dir="down"
+                                                    data-comment="{{ r.id }}"
+                                                    {% if not user.is_authenticated or not user.reader_profile %}disabled{% endif %}
+                                                    aria-label="Dislike">
+                                                Dislike <span class="cv-down ms-1">{{ r.votes_down|default:0 }}</span>
+                                            </button>
+                                            {% if comment_form %}
+                                                <a href="#comment-form"
+                                                   class="text-decoration-none comment-reply-link"
+                                                   data-parent="{{ r.id }}"
+                                                   data-username="{{ r.reader.name }}">Reply</a>
+                                            {% endif %}
+                                            <time class="comment-meta dt" data-dt="{{ r.created_at|human_time:'iso' }}">{{ r.created_at|naturalday }}</time>
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">No comments yet.</p>
+        {% endif %}
+        {% if comment_form %}
+            <form method="post" class="mb-3 comment-composer" id="comment-form">
+                {% csrf_token %}
+                {{ comment_form.parent }}
+                <div class="d-flex align-items-start gap-2">
+                    <div class="composer-avatar d-none d-sm-block">
+                        {% if user.is_authenticated and user.reader_profile and user.reader_profile.photo %}
+                            <img src="{{ user.reader_profile.photo.url }}"
+                                 alt="Your avatar"
+                                 class="rounded-circle"
+                                 width="40"
+                                 height="40">
+                        {% else %}
+                            <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                                 style="width:40px;
+                                        height:40px">
+                                <i class="bi bi-person"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="composer-reply-to d-none small mb-1">
+                            Replying to <strong class="composer-reply-user"></strong>
+                            <a href="#" class="ms-2 composer-reply-cancel text-decoration-none">Cancel</a>
+                        </div>
+                        <div class="composer-input position-relative">
+                            {{ comment_form.content }}
+                            <button type="submit"
+                                    name="comment_submit"
+                                    class="btn btn-primary btn-sm composer-send"
+                                    aria-label="Send comment">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1 small text-muted">
+                            <div class="composer-hint">Press Ctrl+Enter to submit</div>
+                            <div class="composer-counter" data-max="1000">0/1000</div>
+                        </div>
+                        {% for error in comment_form.content.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+            </form>
+        {% elif not user.is_authenticated %}
+            <div class="alert alert-info">Log in to add a comment.</div>
+        {% endif %}
+    </article>
+{% endblock content %}
+{% block extra_js %}
+    {# Consolidated page logic (thumbs, comments, votes, back-to-top) #}
+    <script src="{% static 'newsfeed/article_page.js' %}"></script>
+{% endblock extra_js %}

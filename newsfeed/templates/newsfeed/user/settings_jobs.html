@@ -1,0 +1,142 @@
+{% extends "newsfeed/user/settings_base.html" %}
+{% block title %}
+    User Roles · Settings
+{% endblock title %}
+{% block settings_content %}
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Pending Invites</div>
+                <div class="card-body">
+                    {% if pending_invites %}
+                        <ul class="list-group">
+                            {% for inv in pending_invites %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>Join {{ inv.publisher.name }} as {{ inv.get_role_type_display }}</span>
+                                    <div class="btn-group">
+                                        <form method="post" action="{% url 'newsfeed:user_settings_jobs' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="accept_invite" />
+                                            <input type="hidden" name="invite_id" value="{{ inv.id }}" />
+                                            <button class="btn btn-sm btn-success">Accept</button>
+                                        </form>
+                                        <form method="post" action="{% url 'newsfeed:user_settings_jobs' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="decline_invite" />
+                                            <input type="hidden" name="invite_id" value="{{ inv.id }}" />
+                                            <button class="btn btn-sm btn-outline-secondary">Decline</button>
+                                        </form>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted mb-0">No pending invites.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Pending Articles</div>
+                <div class="card-body">
+                    {% if pending_articles %}
+                        <ul class="list-group">
+                            {% for a in pending_articles %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>{{ a.title }}
+                                        {% if a.publisher %}· <small class="text-muted">{{ a.publisher.name }}</small>{% endif %}
+                                    </span>
+                                    <small class="text-muted">Updated {{ a.updated_date|date:"Y-m-d H:i" }}</small>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted mb-0">No pending articles.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if roles_by_publisher %}
+            {% for group in roles_by_publisher %}
+                <div class="col-12">
+                    <div class="card h-100">
+                        <div class="card-header fw-semibold">{{ group.publisher.name }}</div>
+                        <div class="card-body">
+                            <ul class="list-group">
+                                {# Editor roles #}
+                                {% if group.roles %}
+                                    {% for role in group.roles %}
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="fw-semibold">
+                                                    Editor
+                                                    {% if role.is_publisher_admin %}· Admin (cannot relinquish){% endif %}
+                                                </div>
+                                                <div class="small text-muted">Approve / Reject Articles, Moderate Comments, Add / Remove Journalists</div>
+                                            </div>
+                                            <div>
+                                                {% if role.is_publisher_admin %}
+                                                    <button class="btn btn-sm btn-outline-secondary"
+                                                            disabled
+                                                            title="Master admin cannot relinquish">Relinquish</button>
+                                                {% else %}
+                                                    <button class="btn btn-sm btn-outline-danger js-open-relinquish-editor-modal"
+                                                            data-role-id="{{ role.id }}"
+                                                            data-publisher-name="{{ group.publisher.name|escape }}"
+                                                            data-action-url="{% url 'newsfeed:relinquish_editor_role' role.id %}">
+                                                        Relinquish
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                {% endif %}
+                                {# Journalist role per publisher #}
+                                {% if group.journalist %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-semibold">Journalist</div>
+                                            <div class="small text-muted">Can submit articles</div>
+                                        </div>
+                                        <div>
+                                            {% if group.journalist.can_relinquish %}
+                                                <button class="btn btn-sm btn-outline-danger js-open-relinquish-journalist-modal"
+                                                        data-publisher-name="{{ group.publisher.name|escape }}"
+                                                        data-action-url="{% url 'newsfeed:relinquish_journalist_permission' group.publisher.id %}">
+                                                    Relinquish
+                                                </button>
+                                            {% else %}
+                                                <button class="btn btn-sm btn-outline-secondary"
+                                                        disabled
+                                                        title="Association inferred via articles">Relinquish</button>
+                                            {% endif %}
+                                        </div>
+                                    </li>
+                                {% endif %}
+                                {% if not group.roles and not group.journalist %}
+                                    <li class="list-group-item">
+                                        <span class="text-muted">No roles for this publisher.</span>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card h-100">
+                    <div class="card-header">Your Editor Roles</div>
+                    <div class="card-body">
+                        <p class="text-muted mb-0">No current editor roles.</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        {# Journalist roles section removed; now shown inside each publisher group #}
+    </div>
+    {# Single reusable modal for relinquishing editor role (content populated via JS) #}
+    {% include "newsfeed/includes/confirm_modal.html" with modal_id="relinquishEditorModal" title="Relinquish Editor Role" form_action="#" form_id="relinquishEditorForm" confirm_text="Yes, Relinquish" confirm_btn_class="btn btn-danger" %}
+    {% include "newsfeed/includes/confirm_modal.html" with modal_id="relinquishJournalistModal" title="Relinquish Journalist Role" form_action="#" form_id="relinquishJournalistForm" confirm_text="Yes, Relinquish" confirm_btn_class="btn btn-danger" %}
+{% endblock settings_content %}

@@ -1,0 +1,90 @@
+{% extends "newsfeed/base.html" %}
+{% block title %}
+  Apply to {{ publisher.name }}
+{% endblock title %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-9 col-lg-8">
+      <div class="article-header mb-4">
+        <h1 class="h5 mb-0">Apply to {{ publisher.name }}</h1>
+      </div>
+      <div class="menu-container mx-auto">
+        <div class="card shadow-sm">
+          <div class="card-header text-center">Tell us about yourself</div>
+          <div class="card-body">
+            {% if blocked_reason %}
+              <div class="alert alert-warning" role="alert">
+                {{ blocked_reason }}
+                <div class="mt-2">
+                  {% if suggest_post_link %}
+                    <a class="btn btn-sm btn-primary"
+                       href="{% url 'newsfeed:add_article' slug=publisher.slug %}">Post an article</a>
+                  {% endif %}
+                  {% if suggest_settings_link %}
+                    <a class="btn btn-sm btn-outline-secondary"
+                       href="{% url 'newsfeed:user_settings' %}">Go to your settings</a>
+                  {% endif %}
+                  <a class="btn btn-sm btn-link"
+                     href="{% url 'newsfeed:publisher' slug=publisher.slug %}">Back to {{ publisher.name }}</a>
+                </div>
+              </div>
+            {% else %}
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <div class="form-floating">
+                      {{ form.first_name }}
+                      <label for="{{ form.first_name.id_for_label }}">First name</label>
+                      {% for error in form.first_name.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="form-floating">
+                      {{ form.last_name }}
+                      <label for="{{ form.last_name.id_for_label }}">Last name</label>
+                      {% for error in form.last_name.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-floating">
+                      {{ form.display_name }}
+                      <label for="{{ form.display_name.id_for_label }}">Public display name</label>
+                      {% for error in form.display_name.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-floating">
+                      {{ form.contact_email }}
+                      <label for="{{ form.contact_email.id_for_label }}">Contact email</label>
+                      {% for error in form.contact_email.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-floating">
+                      {{ form.desired_bio }}
+                      <label for="{{ form.desired_bio.id_for_label }}">Short bio</label>
+                      {% for error in form.desired_bio.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-floating">
+                      {{ form.motivation }}
+                      <label for="{{ form.motivation.id_for_label }}">Why do you want to contribute?</label>
+                      {% for error in form.motivation.errors %}<div class="invalid-feedback d-block small">{{ error }}</div>{% endfor %}
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-between">
+                  <a href="{% url 'newsfeed:publisher' slug=publisher.slug %}"
+                     class="btn btn-outline-secondary">Back to {{ publisher.name }}</a>
+                  <button class="btn btn-primary" type="submit">Submit application</button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

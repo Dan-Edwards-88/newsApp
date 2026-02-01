@@ -1,0 +1,51 @@
+{% with confirm_text=confirm_text|default:'Confirm' %}
+  {% with confirm_class=confirm_btn_class|default:'btn btn-danger' %}
+    {% with cancel_text=cancel_text|default:'Cancel' %}
+      <div class="modal fade"
+           id="{{ modal_id }}"
+           tabindex="-1"
+           aria-labelledby="{{ modal_id }}Label"
+           aria-hidden="true"
+           {% if backdrop %}data-bs-backdrop="{{ backdrop }}"{% endif %}
+           {% if keyboard %}data-bs-keyboard="{{ keyboard }}"{% endif %}
+           data-move-to-body="true">
+        <div class="modal-dialog modal-dialog-centered{% if size %} modal-{{ size }}{% endif %}">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="{{ modal_id }}Label">{{ title }}</h5>
+              <button type="button"
+                      class="btn-close"
+                      data-bs-dismiss="modal"
+                      aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              {% if body_html %}
+                {{ body_html|safe }}
+              {% else %}
+                Are you sure?
+              {% endif %}
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ cancel_text }}</button>
+              {% if form_action %}
+                <form method="post"
+                      action="{{ form_action }}"
+                      {% if form_id %}id="{{ form_id }}"{% endif %}>
+                  {% csrf_token %}
+                  {% if extra_hidden_inputs %}
+                    {% for hidden in extra_hidden_inputs %}
+                      <input type="hidden" name="{{ hidden.name }}" value="{{ hidden.value }}" />
+                    {% endfor %}
+                  {% endif %}
+                  <button type="submit" class="{{ confirm_class }}">{{ confirm_text }}</button>
+                </form>
+              {% else %}
+                <button type="button" class="{{ confirm_class }}">{{ confirm_text }}</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endwith %}
+  {% endwith %}
+{% endwith %}

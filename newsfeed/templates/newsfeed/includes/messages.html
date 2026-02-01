@@ -1,0 +1,39 @@
+{% load message_extras %}
+{% if messages %}
+  <div class="app-messages position-relative mb-3">
+    {% for message in messages %}
+      {% with level=message|alert_level icon=message|alert_icon %}
+        <div class="{{ message|alert_classes }}"
+             role="alert"
+             data-alert-level="{{ level }}">
+          <i class="bi {{ icon }} fs-5 flex-shrink-0"></i>
+          <div class="flex-grow-1">{{ message|safe }}</div>
+          <button type="button"
+                  class="btn-close btn-close-compact btn-close-colored"
+                  data-bs-dismiss="alert"
+                  aria-label="Close"></button>
+        </div>
+      {% endwith %}
+    {% endfor %}
+  </div>
+{% endif %}
+{# Transient toast after posting a comment without requiring AJAX #}
+{% if request.GET.posted %}
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 2055;">
+    <div class="toast align-items-center text-bg-success border-0 show"
+         role="status"
+         aria-live="polite"
+         aria-atomic="true"
+         data-bs-delay="2200">
+      <div class="d-flex">
+        <div class="toast-body">
+          <i class="bi bi-check2-circle me-2"></i> Posted!
+        </div>
+        <button type="button"
+                class="btn-close btn-close-white me-2 m-auto"
+                data-bs-dismiss="toast"
+                aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+{% endif %}

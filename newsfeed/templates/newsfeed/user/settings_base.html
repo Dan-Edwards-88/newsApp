@@ -1,0 +1,67 @@
+{% extends "newsfeed/base.html" %}
+{% block title %}
+  User Settings · {{ section_title|default:section }}
+{% endblock title %}
+{% block content %}
+  <div class="container-xxl my-4">
+    <div class="row g-3">
+      <aside class="col-12 col-md-3 col-lg-2">
+        <!-- Mobile menu toggle (shown on < md) -->
+        <div class="d-md-none mb-3">
+          <button class="btn btn-outline-secondary w-100"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#settingsMenu"
+                  aria-expanded="false"
+                  aria-controls="settingsMenu">
+            <i class="bi bi-list me-1"></i> Settings Menu
+          </button>
+        </div>
+        <div class="settings-avatar d-none d-md-flex align-items-center mb-3">
+          {% with reader=request.user.reader_profile %}
+            <a class="d-inline-flex align-items-center gap-2 text-decoration-none"
+               href="{% url 'newsfeed:user_settings_photo' %}"
+               aria-label="Update display picture">
+              <div class="avatar-square rounded">
+                {% if reader and reader.photo %}
+                  <img src="{{ reader.photo.url }}"
+                       alt="Avatar"
+                       class="w-100 h-100 of-cover" />
+                {% else %}
+                  <span class="avatar-initials fw-semibold text-secondary">{{ request.user.get_username|slice:':2'|upper }}</span>
+                {% endif %}
+                <span class="avatar-overlay"><i class="bi bi-pencil"></i></span>
+              </div>
+            </a>
+          {% endwith %}
+        </div>
+        <div id="settingsMenu" class="collapse d-md-block">
+          <div class="card shadow-sm sticky-top" style="top:80px;">
+            <div class="card-header bg-body-secondary fw-semibold small">User Settings</div>
+            <nav class="list-group list-group-flush small settings-menu">
+              <a class="list-group-item list-group-item-action {% if section == 'profile' %}active{% endif %}"
+                 href="{% url 'newsfeed:user_settings' %}">Profile</a>
+              <a class="list-group-item list-group-item-action {% if section == 'photo' %}active{% endif %}"
+                 href="{% url 'newsfeed:user_settings_photo' %}">Display Picture</a>
+              <a class="list-group-item list-group-item-action {% if section == 'articles' %}active{% endif %}"
+                 href="{% url 'newsfeed:user_settings_articles' %}">Articles</a>
+              <a class="list-group-item list-group-item-action {% if section == 'subscriptions' %}active{% endif %}"
+                 href="{% url 'newsfeed:user_settings_subscriptions' %}">Subscriptions</a>
+              <a class="list-group-item list-group-item-action {% if section == 'jobs' %}active{% endif %}"
+                 href="{% url 'newsfeed:user_settings_jobs' %}">User Roles</a>
+            </nav>
+          </div>
+        </div>
+      </aside>
+      <main class="col-12 col-md-9 col-lg-10">
+        <div class="article-header position-relative pb-3 mb-4">
+          <h1 class="h4 mb-4">{{ section_title|default:"Settings" }}</h1>
+        </div>
+        <div class="menu-container mx-auto">
+          {% block settings_content %}
+          {% endblock settings_content %}
+        </div>
+      </main>
+    </div>
+  </div>
+{% endblock content %}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34" role="img" aria-label="NewsApp Logo">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d6efd" />
+      <stop offset="60%" stop-color="#6610f2" />
+      <stop offset="100%" stop-color="#d63384" />
+    </linearGradient>
+    <linearGradient id="gradText" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#e0e0ff" stop-opacity="0.95" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="32" height="32" rx="7" fill="url(#grad)" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
+  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="'Segoe UI',system-ui,sans-serif" font-size="16" font-weight="700" fill="url(#gradText)" filter="url(#shadow)">N</text>
+</svg>

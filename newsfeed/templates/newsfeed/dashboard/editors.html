@@ -1,0 +1,82 @@
+{% extends "newsfeed/dashboard/base.html" %}
+{% block dashboard_section %}
+  {% if not can_admin %}
+    <div class="alert alert-warning small" role="alert">
+      You don't have permission to manage editors. Please contact the master editor.
+    </div>
+  {% endif %}
+  <div class="row g-4">
+    <div class="col-12 col-lg-5 order-lg-2">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold small">Invite New Editor</div>
+        <div class="card-body p-1">
+          <form method="post" class="vstack gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="invite_editor" />
+            <div class="form-floating m-2">
+              {{ editor_invite_form.identifier }}
+              <label for="{{ editor_invite_form.identifier.id_for_label }}"
+                     class="form-label small">Username or Email</label>
+              {% for error in editor_invite_form.identifier.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <button class="btn btn-primary btn-sm m-2">Send Invite</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold small">Pending Invites</div>
+        <div class="card-body p-1">
+          <ul class="list-group list-group-flush small">
+            {% for inv in pending_editor_invites %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ inv.invited_user.get_username }}</span>
+                <form method="post" class="ms-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="cancel_invite" />
+                  <input type="hidden" name="invite_id" value="{{ inv.id }}" />
+                  <button class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-x"></i>
+                  </button>
+                </form>
+              </li>
+            {% empty %}
+              <li class="list-group-item">No pending invites.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold small">Current Editors</div>
+        <div class="card-body p-1">
+          <ul class="list-group list-group-flush small">
+            {% for e in editors %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>
+                  {{ e.user.get_username }}
+                  {% if e.is_publisher_admin %}<span class="badge text-bg-warning ms-2">Admin</span>{% endif %}
+                </span>
+                <div>
+                  <span class="text-muted">{{ e.email }}</span>
+                  <form method="post" class="d-inline ms-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove_editor" />
+                    <input type="hidden" name="editor_id" value="{{ e.id }}" />
+                    <button class="btn btn-outline-danger btn-sm {% if e.is_publisher_admin %}disabled" title="Admin cannot be removed{% endif %}">
+                      <i class="bi bi-x"></i>
+                    </button>
+                  </form>
+                </div>
+              </li>
+            {% empty %}
+              <li class="list-group-item">No editors yet.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock dashboard_section %}

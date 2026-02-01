@@ -1,0 +1,135 @@
+{% extends "newsfeed/base.html" %}
+{% load static %}
+{% load human_time %}
+{% load humanize %}
+{% block title %}
+    {{ publisher.name }}
+{% endblock title %}
+{% block content %}
+    <div class="container-fluid px-0">
+        <!-- Publisher Header with CTA placed here (not inside hero) -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h2 class="h4 mb-0">Publisher: {{ publisher.name }}</h2>
+            <div class="ms-auto d-flex gap-2">
+                {% if can_submit %}
+                    <a href="{% url 'newsfeed:add_article' slug=publisher.slug %}"
+                       class="btn btn-primary btn-sm btn-compact"><i class="bi bi-plus-lg"></i> <span class="d-none d-sm-inline">Add Article</span></a>
+                {% elif user.is_authenticated and not is_contributor %}
+                    <a href="{% url 'newsfeed:apply_publisher' slug=publisher.slug %}"
+                       class="btn btn-outline-secondary btn-sm btn-compact">Apply to Contribute</a>
+                {% endif %}
+                {% if user.is_authenticated %}
+                    <div class="d-flex align-items-center gap-2">
+                        <button id="publisher-sub-btn"
+                                data-action-url="{% url 'newsfeed:subscribe_publisher' slug=publisher.slug %}"
+                                data-action-alt-url="{% url 'newsfeed:unsubscribe_publisher' slug=publisher.slug %}"
+                                data-state="{% if is_subscribed %}on{% else %}off{% endif %}"
+                                class="btn btn-sm btn-compact d-flex align-items-center gap-2 {% if is_subscribed %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                            <span class="label-text">
+                                {% if is_subscribed %}
+                                    Unsubscribe
+                                {% else %}
+                                    Subscribe
+                                {% endif %}
+                            </span>
+                            <span class="badge text-bg-secondary count-badge" id="publisher-sub-count">{{ subscriber_count }}</span>
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                {% if stream|length == 0 %}<p class="mt-3">No articles yet.</p>{% endif %}
+                <!-- Stream layout: render in a single Bootstrap row; mains take full width, non-mains take half width on md+ -->
+                <div class="row g-3">
+                    {% for a in stream %}
+                        {% if forloop.counter == 1 or forloop.counter|divisibleby:"4" %}
+                            <div class="col-12">
+                                <!-- Main article card with larger image and author+tags pills -->
+                                <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-body-tertiary">
+                                    <div class="row g-0">
+                                        <div class="col-md-5">
+                                            <a href="{% url 'newsfeed:article_detail' pk=a.pk %}">
+                                                {% if a.images %}
+                                                    <img src="{{ a.images.url }}"
+                                                         class="img-fluid w-100 object-fit-cover"
+                                                         style="aspect-ratio: 4 / 3"
+                                                         alt="{{ a.title }}">
+                                                {% else %}
+                                                    <div class="bg-secondary-subtle" style="aspect-ratio: 4 / 3;"></div>
+                                                {% endif %}
+                                            </a>
+                                        </div>
+                                        <div class="col-md-7 p-4 d-flex flex-column">
+                                            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                                                <span class="badge badge-justin topic-author">By <a class="text-decoration-none"
+    href="{% url 'newsfeed:journalist' slug=a.author.slug %}">{{ a.author.public_name }}</a></span>
+                                                {% for t in a.tags_list %}<span class="badge badge-justin topic-{{ t|slugify }}">{{ t }}</span>{% endfor %}
+                                            </div>
+                                            <h3 class="h4 mb-2">
+                                                <a class="text-decoration-none"
+                                                   href="{% url 'newsfeed:article_detail' pk=a.pk %}">{{ a.title }}</a>
+                                            </h3>
+                                            <p class="mb-0 text-body-secondary">{{ a.summary|default:a.content|truncatechars:220 }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="col-12 col-md-6">
+                                <!-- Compact side-image card with tags and title only (no author) -->
+                                <a href="{% url 'newsfeed:article_detail' pk=a.pk %}"
+                                   class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none text-reset">
+                                    <div class="d-flex align-items-center gap-3 p-3">
+                                        {% if a.images %}
+                                            <img src="{{ a.images.url }}"
+                                                 alt="{{ a.title }}"
+                                                 class="rounded object-fit-cover"
+                                                 style="width: 96px;
+                                                        height: 96px">
+                                        {% else %}
+                                            <div class="bg-secondary-subtle rounded" style="width: 96px; height: 96px"></div>
+                                        {% endif %}
+                                        <div class="flex-grow-1">
+                                            <div class="mb-1 d-flex flex-wrap gap-1">
+                                                {% for t in a.tags_list %}<span class="badge badge-justin topic-{{ t|slugify }}">{{ t }}</span>{% endfor %}
+                                            </div>
+                                            <div class="fw-semibold">{{ a.title }}</div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            <!-- Sidebar: Just In -->
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 1rem;">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="px-3 pt-3">
+                            <h3 class="h3 mb-2">Just In</h3>
+                        </div>
+                        <div class="list-group list-group-flush justin-list">
+                            {% for a in just_in %}
+                                <a class="list-group-item list-group-item-action justin-item"
+                                   href="{% url 'newsfeed:article_detail' pk=a.pk %}">
+                                    <span class="timeline-dot" aria-hidden="true"></span>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1 flex-wrap">
+                                        <span class="badge badge-justin {{ a.pill_class }}">{{ a.pill_label|default:"News"|truncatechars:24 }}</span>
+                                        <span class="small text-muted"><span class="dt" data-dt="{{ a.published_date|human_time:'iso' }}">{{ a.published_date|naturaltime }}</span></span>
+                                    </div>
+                                    <div class="fw-semibold mb-0">{{ a.title }}</div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+{% block extra_js %}
+    {{ block.super }}
+{% endblock extra_js %}

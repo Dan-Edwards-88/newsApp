@@ -1,0 +1,41 @@
+{% extends "newsfeed/base.html" %}
+{% load static %}
+{% block title %}
+    Dashboard · {{ publisher.name }} · {{ section_title }}
+{% endblock title %}
+{% block content %}
+    <div class="container-xxl my-4">
+        <div class="row g-3">
+            <aside class="col-12 col-md-3 col-lg-2">
+                <div class="card shadow-sm sticky-top" style="top:80px;">
+                    <div class="card-header bg-body-secondary fw-semibold small">{{ publisher.name }}</div>
+                    <nav class="list-group list-group-flush small">
+                        {% if can_admin %}
+                            <a class="list-group-item list-group-item-action {% if active_section == 'overview' %}active{% endif %}"
+                               href="{% url 'newsfeed:publisher_dashboard' publisher.slug %}">Overview & Settings</a>
+                            <a class="list-group-item list-group-item-action {% if active_section == 'editors' %}active{% endif %}"
+                               href="{% url 'newsfeed:publisher_dashboard_editors' publisher.slug %}">Editors</a>
+                        {% endif %}
+                        <a class="list-group-item list-group-item-action {% if active_section == 'journalists' %}active{% endif %}"
+                           href="{% url 'newsfeed:publisher_dashboard_journalists' publisher.slug %}">Journalists</a>
+                        <a class="list-group-item list-group-item-action {% if active_section == 'articles' %}active{% endif %}"
+                           href="{% url 'newsfeed:publisher_dashboard_articles' publisher.slug %}">Articles
+                            {% if pending_articles_count %}<span class="badge text-bg-warning ms-1">{{ pending_articles_count }}</span>{% endif %}
+                        </a>
+                        <a class="list-group-item list-group-item-action {% if active_section == 'readers' %}active{% endif %}"
+                           href="{% url 'newsfeed:publisher_dashboard_readers' publisher.slug %}">Readers</a>
+                    </nav>
+                </div>
+            </aside>
+            <main class="col-12 col-md-9 col-lg-10">
+                <div class="article-header position-relative pb-3 mb-4">
+                    <h1 class="h4 mb-4">{{ section_title }}</h1>
+                </div>
+                <div class="menu-container mx-auto">
+                    {% block dashboard_section %}
+                    {% endblock dashboard_section %}
+                </div>
+            </main>
+        </div>
+    </div>
+{% endblock content %}

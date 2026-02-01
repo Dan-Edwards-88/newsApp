@@ -1,0 +1,58 @@
+{% extends "newsfeed/dashboard/base.html" %}
+{% load human_time %}
+{% block dashboard_section %}
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold small">Pending Review</div>
+    <div class="card-body p-1">
+      <ul class="list-group list-group-flush small">
+        {% for a in pending_articles %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ a.title }}</strong>
+                <div class="text-muted">By {{ a.author.public_name }} · {{ a.published_date|human_time }}</div>
+              </div>
+              <form method="post" class="d-inline-flex">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="approve_article" />
+                <input type="hidden" name="article_id" value="{{ a.id }}" />
+                <button class="btn btn-success btn-sm">Approve</button>
+              </form>
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-group-item">No pending articles.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold small">Recent Activity</div>
+    <div class="card-body p-1">
+      <ul class="list-group list-group-flush small">
+        {% for a in recent_articles %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{% url 'newsfeed:article_detail' a.id %}">{{ a.title }}</a>
+              {% if not a.approved %}<span class="badge text-bg-warning ms-1">Unapproved</span>{% endif %}
+              <div class="text-muted">Updated {{ a.updated_date|human_time }}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <a href="{% url 'newsfeed:edit_article_as_editor' a.id %}"
+                 class="btn btn-outline-secondary btn-sm">Edit</a>
+              <button type="button"
+                      class="btn btn-outline-danger btn-sm js-open-delete-modal"
+                      data-article-id="{{ a.id }}"
+                      data-article-title="{{ a.title|escape }}"
+                      data-action-url="{% url 'newsfeed:delete_article_as_editor' a.id %}">Delete</button>
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-group-item">No recent articles.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {# Reusable delete modal for editor actions #}
+  {% include "newsfeed/includes/confirm_modal.html" with modal_id="deleteArticleModal" title="Delete Article" form_action="#" form_id="deleteArticleForm" confirm_text="Yes, Delete" confirm_btn_class="btn btn-danger" %}
+{% endblock dashboard_section %}
